@@ -1,0 +1,69 @@
+{
+  "frames": {
+    "life.png": {
+      "frame": { "x": 53, "y": 0, "w": 139, "h": 81 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 139, "h": 81 },
+      "sourceSize": { "w": 139, "h": 81 }
+    },
+    "logoPortrait.png": {
+      "frame": { "x": 557, "y": 0, "w": 430, "h": 247 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 430, "h": 247 },
+      "sourceSize": { "w": 430, "h": 247 }
+    },
+    "panelBack.png": {
+      "frame": { "x": 0, "y": 586, "w": 1930, "h": 900 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 1930, "h": 900 },
+      "sourceSize": { "w": 1930, "h": 900 }
+    },
+    "panelFs.png": {
+      "frame": { "x": 0, "y": 1486, "w": 1930, "h": 900 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 1930, "h": 900 },
+      "sourceSize": { "w": 1930, "h": 900 }
+    },
+    "panelMain.png": {
+      "frame": { "x": 0, "y": 2386, "w": 1930, "h": 900 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 1930, "h": 900 },
+      "sourceSize": { "w": 1930, "h": 900 }
+    },
+    "spear.png": {
+      "frame": { "x": 0, "y": 0, "w": 53, "h": 586 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 53, "h": 586 },
+      "sourceSize": { "w": 53, "h": 586 }
+    },
+    "torch.png": {
+      "frame": { "x": 192, "y": 0, "w": 161, "h": 291 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 161, "h": 291 },
+      "sourceSize": { "w": 161, "h": 291 }
+    },
+    "totalWinGannicus.png": {
+      "frame": { "x": 353, "y": 0, "w": 204, "h": 387 },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": { "x": 0, "y": 0, "w": 204, "h": 387 },
+      "sourceSize": { "w": 204, "h": 387 }
+    }
+  },
+  "meta": {
+    "app": "https://www.codeandweb.com/texturepacker",
+    "version": "1.1",
+    "image": "gameAtlas.webp",
+    "format": "RGBA8888",
+    "size": { "w": 1930, "h": 3286 },
+    "scale": "1",
+    "smartupdate": "$TexturePacker:SmartUpdate:0741fb670118b371156f0df81030e44d:66056f92ab076bd27c505be8308361d6:ea05c72325e7fc7c6bd0bc9070e6c63c$"
+  }
+}

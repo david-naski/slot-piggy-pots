@@ -1,0 +1,116 @@
+{"frames": {
+
+"amountBackground.webp":
+{
+	"frame": {"x":1234,"y":0,"w":263,"h":65},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":263,"h":65},
+	"sourceSize": {"w":263,"h":65}
+},
+"autoplayButton.webp":
+{
+	"frame": {"x":0,"y":0,"w":69,"h":69},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":69,"h":69},
+	"sourceSize": {"w":69,"h":69}
+},
+"betButton.webp":
+{
+	"frame": {"x":825,"y":0,"w":197,"h":66},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":197,"h":66},
+	"sourceSize": {"w":197,"h":66}
+},
+"bottomBar.webp":
+{
+	"frame": {"x":0,"y":456,"w":2895,"h":177},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":2895,"h":177},
+	"sourceSize": {"w":2895,"h":177}
+},
+"bottomBarPortrait.webp":
+{
+	"frame": {"x":1497,"y":0,"w":1265,"h":455},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":1265,"h":455},
+	"sourceSize": {"w":1265,"h":455}
+},
+"buyButton.webp":
+{
+	"frame": {"x":345,"y":0,"w":116,"h":116},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":116,"h":116},
+	"sourceSize": {"w":116,"h":116}
+},
+"fastOff.webp":
+{
+	"frame": {"x":69,"y":0,"w":69,"h":69},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":69,"h":69},
+	"sourceSize": {"w":69,"h":69}
+},
+"fastOn.webp":
+{
+	"frame": {"x":138,"y":0,"w":69,"h":69},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":69,"h":69},
+	"sourceSize": {"w":69,"h":69}
+},
+"info.webp":
+{
+	"frame": {"x":1022,"y":0,"w":212,"h":213},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":212,"h":213},
+	"sourceSize": {"w":212,"h":213}
+},
+"soundOff.webp":
+{
+	"frame": {"x":207,"y":0,"w":69,"h":69},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":69,"h":69},
+	"sourceSize": {"w":69,"h":69}
+},
+"soundOn.webp":
+{
+	"frame": {"x":276,"y":0,"w":69,"h":69},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":69,"h":69},
+	"sourceSize": {"w":69,"h":69}
+},
+"spinButton.webp":
+{
+	"frame": {"x":461,"y":0,"w":182,"h":182},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":182,"h":182},
+	"sourceSize": {"w":182,"h":182}
+},
+"stopButton.webp":
+{
+	"frame": {"x":643,"y":0,"w":182,"h":182},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":182,"h":182},
+	"sourceSize": {"w":182,"h":182}
+}},
+"meta": {
+	"app": "https://www.codeandweb.com/texturepacker",
+	"version": "1.1",
+	"image": "uiAtlas.webp",
+	"format": "RGBA8888",
+	"size": {"w":2895,"h":632},
+	"scale": "1",
+	"smartupdate": "$TexturePacker:SmartUpdate:6169c8efd6bba1f0dbf8042da8ef4e7f:ea9f97057293ff71ff04007d7f0047b1:9dc5e028986bbda5d66c627c8901dc2a$"
+}
+}
