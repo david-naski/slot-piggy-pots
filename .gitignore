@@ -3,3 +3,6 @@ dist/
 smoke-shots/
 *.local
 .DS_Store
+.firebase/
+firebase-debug.log
+_obsolete/
