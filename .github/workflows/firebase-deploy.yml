@@ -34,8 +34,19 @@ jobs:
         env:
           SLOT_KIT_TOKEN: ${{ secrets.SLOT_KIT_TOKEN }}
         run: |
-          git config --global url."https://x-access-token:${SLOT_KIT_TOKEN}@github.com/".insteadOf "ssh://git@github.com/"
-          git config --global --add url."https://x-access-token:${SLOT_KIT_TOKEN}@github.com/".insteadOf "git@github.com:"
+          if [ -n "$SLOT_KIT_TOKEN" ]; then
+            base="https://x-access-token:${SLOT_KIT_TOKEN}@github.com/"
+            # Fail here, with a clear message, if the token cannot see the repository.
+            git ls-remote "${base}david-naski/slot-kit.git" HEAD > /dev/null || {
+              echo "::error::SLOT_KIT_TOKEN cannot read david-naski/slot-kit. It needs a fine-grained token with read-only Contents access to that repository (and it must not be expired)."
+              exit 1
+            }
+          else
+            echo "::warning::SLOT_KIT_TOKEN is not set. slot-kit installs only if its repository is public."
+            base="https://github.com/"
+          fi
+          git config --global url."$base".insteadOf "ssh://git@github.com/"
+          git config --global --add url."$base".insteadOf "git@github.com:"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
