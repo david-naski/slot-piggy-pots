@@ -3,7 +3,7 @@ name: Build and deploy to Firebase Hosting
 # Every push to main builds the game and publishes it to https://slot-piggy-pots.web.app
 # (Firebase Hosting in the company Google Cloud organisation).
 # The login to Google is keyless (workload identity federation): no key is stored.
-# Needs the repository secret SLOT_KIT_TOKEN (read access to the private slot-kit repository).
+# Needs the repository secret SLOT_KIT_DEPLOY_KEY (read-only deploy key of the private slot-kit repository).
 
 on:
   push:
@@ -28,25 +28,12 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v4
 
-      # @naskistudios/slot-kit is installed from a private GitHub repository.
-      # SLOT_KIT_TOKEN: a token with read access to david-naski/slot-kit.
-      - name: Let npm read the private slot-kit repository
-        env:
-          SLOT_KIT_TOKEN: ${{ secrets.SLOT_KIT_TOKEN }}
-        run: |
-          if [ -n "$SLOT_KIT_TOKEN" ]; then
-            base="https://x-access-token:${SLOT_KIT_TOKEN}@github.com/"
-            # Fail here, with a clear message, if the token cannot see the repository.
-            git ls-remote "${base}david-naski/slot-kit.git" HEAD > /dev/null || {
-              echo "::error::SLOT_KIT_TOKEN cannot read david-naski/slot-kit. It needs a fine-grained token with read-only Contents access to that repository (and it must not be expired)."
-              exit 1
-            }
-          else
-            echo "::warning::SLOT_KIT_TOKEN is not set. slot-kit installs only if its repository is public."
-            base="https://github.com/"
-          fi
-          git config --global url."$base".insteadOf "ssh://git@github.com/"
-          git config --global --add url."$base".insteadOf "git@github.com:"
+      # @naskistudios/slot-kit lives in a private GitHub repository. The read-only
+      # deploy key (secret SLOT_KIT_DEPLOY_KEY) can read that repository and nothing else.
+      - name: Load the deploy key for the private slot-kit repository
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SLOT_KIT_DEPLOY_KEY }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
