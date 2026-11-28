@@ -1,15 +1,14 @@
-#!/usr/bin/env node
 /**
- * Headless end-to-end smoke test (playwright-core + a local Chrome).
+ * smoke — headless end-to-end run of the REAL client against a real engine.
  *
- *   npm run dev            (client on :5174)   +   engine on :3000
- *   npm run smoke          → screenshots in ./smoke-shots, exit 1 on any problem
+ *   npm run smoke            (needs `npm run dev` and the engine on :3000)
  *
- * Env: CLIENT, ENGINE, OUT, CHROME (path to chrome.exe / msedge.exe).
- * Drives the real client through: boot → base spin (balance math) → forced
- * bonus (rig "Bonus", plays out) → turbo spin → autoplay x3 → failed /spin
- * (rollback + recovery) → portrait relayout, collecting console/page errors.
- * Uses the dev-only `window.__gannicus` hook exposed by Game.ts.
+ * Drives the game through the dev hook (`window.__game`) and the keyboard:
+ * loading → intro → idle → normal spins → coin collect → the three bonuses →
+ * golden bet → bonus buy → turbo → autoplay → a dead server → portrait.
+ * Screenshots land in smoke-shots/; any console error or page error fails it.
+ *
+ * Env: CLIENT, ENGINE, OUT, CHROME, ONLY (comma list of step names).
  */
 import { chromium } from "playwright-core";
 import fs from "node:fs";
@@ -18,186 +17,217 @@ import path from "node:path";
 const CLIENT = process.env.CLIENT || "http://localhost:5174";
 const ENGINE = process.env.ENGINE || "http://localhost:3000";
 const OUT = path.resolve(process.env.OUT || "./smoke-shots");
+const ONLY = process.env.ONLY ? process.env.ONLY.split(",") : null;
 const CHROME =
   process.env.CHROME ||
-  ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find((p) => fs.existsSync(p));
-if (!CHROME) throw new Error("No Chrome/Edge found — set CHROME=<path to chrome.exe>");
+  ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "/usr/bin/google-chrome"].find((p) =>
+    fs.existsSync(p),
+  );
+if (!CHROME) throw new Error("no Chrome/Edge found — set CHROME");
 fs.mkdirSync(OUT, { recursive: true });
 
-const url = `${CLIENT}/?engine=${encodeURIComponent(ENGINE)}&playerId=smoke-${Date.now()}`;
 const problems = [];
-const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
 const browser = await chromium.launch({
   executablePath: CHROME,
   headless: true,
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"],
 });
-const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
-let expectSpinFailure = false;
-page.on("console", (m) => {
-  if (m.type() !== "error") return;
-  const t = m.text();
-  if (expectSpinFailure && t.includes("/spin failed")) return;
-  problems.push(`console.error: ${t.slice(0, 200)}`);
-});
-page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
-page.on("requestfailed", (r) => problems.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`));
-page.on("response", (r) => {
-  if (r.status() >= 400) problems.push(`http ${r.status()}: ${r.url()}`);
-});
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let shotIndex = 0;
 
-for (let i = 0; ; i++) {
-  try {
-    await page.goto(url, { waitUntil: "load", timeout: 10000 });
-    break;
-  } catch (e) {
-    if (i > 10) throw e;
-    await sleep(1000);
-  }
+async function open(viewport, extra = "") {
+  const page = await browser.newPage({ viewport });
+  page.on("console", (m) => {
+    if (m.type() === "error") problems.push(`console: ${m.text().slice(0, 240)}`);
+  });
+  page.on("pageerror", (e) => problems.push(`pageerror: ${e.message.slice(0, 240)}`));
+  const url = `${CLIENT}/?engine=${encodeURIComponent(ENGINE)}&playerId=smoke-${Date.now()}-${Math.floor(Math.random() * 1e6)}${extra}`;
+  await page.goto(url, { waitUntil: "load" });
+  return page;
 }
-log("loaded", url);
-
-const state = () => page.evaluate(() => globalThis.__gannicus?.fsm.activeKey ?? null);
-const ctx = (expr) => page.evaluate((e) => new Function("g", `return (${e})`)(globalThis.__gannicus), expr);
-const waitState = async (want, timeoutMs, label) => {
+const shot = async (page, name) => {
+  const file = path.join(OUT, `${String(++shotIndex).padStart(2, "0")}-${name}.png`);
+  await page.screenshot({ path: file });
+  return file;
+};
+const state = (page) => page.evaluate(() => window.__game?.fsm.activeKey ?? null);
+async function waitState(page, key, timeout = 60000) {
   const t0 = Date.now();
-  while (Date.now() - t0 < timeoutMs) {
-    const s = await state();
-    if (Array.isArray(want) ? want.includes(s) : s === want) return s;
+  for (;;) {
+    const s = await state(page);
+    if (s === key) return;
+    if (Date.now() - t0 > timeout) throw new Error(`timeout waiting for state "${key}" (stuck in "${s}")`);
     await sleep(100);
   }
-  const s = await state();
-  problems.push(`${label}: expected ${want}, got ${s} after ${timeoutMs}ms`);
-  return s;
-};
-const shot = async (name) => {
-  await page.screenshot({ path: path.join(OUT, name) });
-  log("shot", name);
-};
-const tapThroughIntro = async (x, y) => {
-  for (let i = 0; i < 90; i++) {
-    if (await page.evaluate(() => !!globalThis.__gannicus)) return true;
-    await page.mouse.click(x, y);
-    await sleep(1000);
-  }
-  problems.push("game never started (intro never dismissed)");
-  return false;
-};
-const settleBonusIfAny = async (label) => {
-  let s = await state();
-  if (s === "bonusIntro") await page.mouse.click(800, 450);
-  s = await waitState(["idle", "bonusOutro"], 240000, `${label}: bonus play-out`);
-  if (s === "bonusOutro") {
-    await sleep(5500);
-    await page.mouse.click(800, 450);
-    await waitState("idle", 15000, `${label}: idle after outro`);
-  }
-};
-
-await tapThroughIntro(800, 450);
-await waitState("idle", 15000, "boot");
-await sleep(800);
-await shot("01-idle-landscape.png");
-log("init", JSON.stringify(await ctx("({bal: g.ctx.displayBalance, bet: g.ctx.bet, state: g.ctx.serverState})")));
-
-// base spin via keyboard
-let before = await ctx("g.ctx.displayBalance");
-let t0 = Date.now();
-await page.keyboard.press("Space");
-await waitState("spin", 3000, "spin start");
-await sleep(1500);
-await shot("02-spinning.png");
-let s = await waitState(["idle", "bonusIntro"], 60000, "spin settle");
-let r = await ctx("({win: g.ctx.response?.roundWin, state: g.ctx.response?.state, bal: g.ctx.displayBalance})");
-log(`spin → ${s} in ${Date.now() - t0}ms`, JSON.stringify(r));
-if (s === "idle" && Math.abs(before - (await ctx("g.ctx.bet")) + r.win - r.bal) > 0.005) problems.push(`balance after spin: ${before} - bet + ${r.win} != ${r.bal}`);
-await settleBonusIfAny("spin #1");
-
-// forced bonus
-await ctx("(g.ctx.rig = 'Bonus', g.fsm.go('spin'), 1)");
-await waitState("bonusIntro", 60000, "bonus intro");
-await sleep(2500);
-await shot("03-bonus-intro.png");
-await page.mouse.click(800, 450);
-await waitState(["freeSpins", "spin"], 15000, "free spins begin");
-await sleep(2500);
-await shot("04-free-spin.png");
-let freeSpins = 0;
-let last = null;
-t0 = Date.now();
-while (Date.now() - t0 < 240000) {
-  const cur = await state();
-  if (cur === "spin" && last !== "spin") freeSpins++;
-  if (cur === "bonusOutro") break;
-  last = cur;
-  await sleep(100);
 }
-await waitState("bonusOutro", 1000, "bonus outro");
-log(`bonus: ${freeSpins} free spins`, JSON.stringify(await ctx("({total: g.ctx.response?.totalWin, collected: g.ctx.response?.scattersCollected})")));
-if (freeSpins < 5) problems.push(`bonus played only ${freeSpins} free spins`);
-await sleep(5500);
-await shot("05-bonus-outro.png");
-await page.mouse.click(800, 450);
-await waitState("idle", 15000, "idle after outro");
-
-// turbo
-await ctx("(g.ctx.turbo = true, 1)");
-t0 = Date.now();
-await page.keyboard.press("Space");
-await waitState("spin", 2000, "turbo start");
-s = await waitState(["idle", "bonusIntro"], 30000, "turbo settle");
-log(`turbo spin → ${s} in ${Date.now() - t0}ms`);
-await settleBonusIfAny("turbo");
-await ctx("(g.ctx.turbo = false, 1)");
-
-// autoplay x3
-await ctx("(g.ctx.autoplay = { armed: 3, remaining: 3, active: false }, g.ctx.ui.setAutoplayCount(3), 1)");
-t0 = Date.now();
-await page.keyboard.press("Space");
-let spins = 0;
-last = null;
-while (Date.now() - t0 < 300000) {
-  const cur = await state();
-  if (cur === "spin" && last !== "spin") spins++;
-  if (cur === "idle" && !(await ctx("g.ctx.autoplay.active")) && spins > 0) break;
-  if (cur === "bonusIntro" || cur === "bonusOutro") await page.mouse.click(800, 450);
-  last = cur;
-  await sleep(100);
+/** Through loading + intro into Idle. */
+async function enterGame(page, shots = false) {
+  await page.waitForFunction(() => !!document.querySelector("canvas"), null, { timeout: 30000 });
+  if (shots) {
+    await sleep(350);
+    await shot(page, "loading");
+  }
+  // The intro is up once the loading scene is gone; the dev hook only exists after the tap.
+  for (let i = 0; i < 300 && !(await state(page)); i++) {
+    await sleep(300);
+    if (shots && i === 12) await shot(page, "intro");
+    if (i >= 12) await page.keyboard.press("Space");
+  }
+  await waitState(page, "idle");
 }
-const ap = await ctx("g.ctx.autoplay");
-log(`autoplay ran ${spins} spin(s) in ${Date.now() - t0}ms`);
-if (spins !== 3 || ap.active) problems.push(`autoplay x3 ran ${spins} spins, active=${ap.active}`);
+const cheat = (page, key) => page.evaluate((k) => window.__game.ctx.ui.emit("cheatSelected", k), key);
+const emit = (page, event, arg) => page.evaluate(([e, a]) => window.__game.ctx.ui.emit(e, a), [event, arg]);
+/** Play a bonus to the end, tapping through the popups; screenshots along the way. */
+async function playBonus(page, name) {
+  await waitState(page, "bonusIntro");
+  await sleep(700);
+  await shot(page, `${name}-intro`);
+  await page.keyboard.press("Space");
+  await waitState(page, "bonusSpin");
+  await sleep(2500);
+  await shot(page, `${name}-board`);
+  await page.evaluate(() => (window.__game.ctx.turbo = true));
+  await waitState(page, "bonusOutro", 240000);
+  await page.evaluate(() => (window.__game.ctx.turbo = false));
+  await sleep(600);
+  await shot(page, `${name}-board-final`);
+  await sleep(3200);
+  await shot(page, `${name}-total`);
+  await page.keyboard.press("Space");
+  await sleep(300);
+  await page.keyboard.press("Space");
+  await waitState(page, "idle");
+}
 
-// failed /spin: rollback + recovery
-before = await ctx("g.ctx.displayBalance");
-expectSpinFailure = true;
-await ctx("(g.ctx.connector.spin = () => Promise.reject(new Error('engine unreachable (test)')), 1)");
-t0 = Date.now();
-await page.keyboard.press("Space");
-await waitState("spin", 2000, "dead spin start");
-await sleep(900);
-await shot("06-failed-spin.png");
-s = await waitState("idle", 15000, "recover after failed spin");
-const after = await ctx("g.ctx.displayBalance");
-log(`failed spin → ${s} in ${Date.now() - t0}ms, balance ${before} → ${after}`);
-if (Math.abs(before - after) > 0.005) problems.push(`balance not rolled back after failed spin: ${before} → ${after}`);
-expectSpinFailure = false;
+const steps = {
+  async boot(page) {
+    await shot(page, "idle");
+  },
+  async spins(page) {
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press("Space");
+      await sleep(350);
+      if (i === 0) await shot(page, "spinning");
+      await waitState(page, "idle");
+    }
+    await shot(page, "after-spins");
+  },
+  async coinCollect(page) {
+    await cheat(page, "CoinCollect");
+    await waitState(page, "collectCoins");
+    await sleep(600);
+    await shot(page, "coin-collect");
+    await waitState(page, "idle");
+    await shot(page, "coin-collect-done");
+  },
+  async bonusColumn(page) {
+    await cheat(page, "BonusColumn");
+    await waitState(page, "collectScatters");
+    await sleep(500);
+    await shot(page, "scatter-to-pot");
+    await playBonus(page, "column");
+  },
+  async bonusCollect(page) {
+    await cheat(page, "BonusCollect");
+    await playBonus(page, "collect");
+  },
+  async bonusMulty(page) {
+    await cheat(page, "BonusMulty");
+    await playBonus(page, "multy");
+  },
+  async goldenBet(page) {
+    const before = await page.evaluate(() => window.__game.ctx.displayBalance);
+    await emit(page, "goldenBetChanged", true);
+    await page.keyboard.press("Space");
+    await sleep(150);
+    const during = await page.evaluate(() => window.__game.ctx.displayBalance);
+    const bet = await page.evaluate(() => window.__game.ctx.bet);
+    if (Math.abs(before - during - 2 * bet) > 0.001) problems.push(`golden bet debit: expected ${2 * bet}, got ${before - during}`);
+    await shot(page, "golden-bet");
+    await waitState(page, "idle");
+    if ((await state(page)) !== "idle") await waitState(page, "idle", 240000);
+    await emit(page, "goldenBetChanged", false);
+  },
+  async bonusBuy(page) {
+    const before = await page.evaluate(() => window.__game.ctx.displayBalance);
+    await emit(page, "buySelected", "buy:2");
+    await sleep(150);
+    const during = await page.evaluate(() => window.__game.ctx.displayBalance);
+    const bet = await page.evaluate(() => window.__game.ctx.bet);
+    if (Math.abs(before - during - 50 * bet) > 0.001) problems.push(`bonus buy debit: expected ${50 * bet}, got ${before - during}`);
+    await playBonus(page, "buy");
+  },
+  async turboAutoplay(page) {
+    await page.evaluate(() => (window.__game.ctx.turbo = true));
+    await emit(page, "autoplayArmed", 10);
+    await page.keyboard.press("Space");
+    await sleep(1500);
+    await shot(page, "turbo-autoplay");
+    // Autoplay may run into a bonus; it auto-continues under turbo.
+    for (let i = 0; i < 1200; i++) {
+      const done = await page.evaluate(() => !window.__game.ctx.autoplay.active && window.__game.fsm.activeKey === "idle");
+      if (done) break;
+      await sleep(250);
+    }
+    const left = await page.evaluate(() => window.__game.ctx.autoplay.active);
+    if (left) problems.push("autoplay did not finish");
+    await page.evaluate(() => (window.__game.ctx.turbo = false));
+  },
+  async deadServer(page) {
+    await page.route("**/spin", (route) => route.abort());
+    const before = await page.evaluate(() => window.__game.ctx.displayBalance);
+    await page.keyboard.press("Space");
+    await sleep(900);
+    await shot(page, "failed-spin");
+    await page.unroute("**/spin");
+    await waitState(page, "idle");
+    const after = await page.evaluate(() => window.__game.ctx.displayBalance);
+    if (Math.abs(before - after) > 0.001) problems.push(`failed spin did not roll back the debit (${before} → ${after})`);
+    problems.splice(0, problems.length, ...problems.filter((p) => !/spin failed|ERR_FAILED|Failed to load resource|Failed to fetch/i.test(p)));
+  },
+  async rules(page) {
+    await emit(page, "info");
+    // The symbol stills are extracted from the GPU on first open — slow under software GL.
+    await page.waitForFunction(() => document.getElementById("info-popup")?.style.display === "block", null, { timeout: 30000 });
+    await shot(page, "rules");
+    await page.mouse.click(5, 5);
+  },
+};
 
-// portrait (fresh load)
-await page.reload({ waitUntil: "load" });
-await page.setViewportSize({ width: 480, height: 960 });
-await tapThroughIntro(240, 480);
-await waitState("idle", 15000, "portrait boot");
-await sleep(800);
-await shot("07-idle-portrait.png");
-await page.keyboard.press("Space");
-await sleep(1500);
-await shot("08-portrait-spinning.png");
-await waitState(["idle", "bonusIntro"], 60000, "portrait spin settle");
+try {
+  const page = await open({ width: 1600, height: 900 });
+  await enterGame(page, !ONLY);
+  for (const [name, step] of Object.entries(steps)) {
+    if (ONLY && !ONLY.includes(name)) continue;
+    console.log(`- ${name}`);
+    await step(page);
+  }
+  await page.close();
 
-await browser.close();
-console.log(`\n${problems.length} problem(s)`);
-for (const p of problems) console.log("  " + p);
+  if (!ONLY || ONLY.includes("portrait")) {
+    console.log("- portrait");
+    const portrait = await open({ width: 540, height: 960 });
+    await enterGame(portrait);
+    await shot(portrait, "portrait-idle");
+    await cheat(portrait, "CoinCollect");
+    await waitState(portrait, "idle");
+    await shot(portrait, "portrait-collect");
+    await cheat(portrait, "BonusMulty");
+    await waitState(portrait, "bonusIntro");
+    await sleep(700);
+    await shot(portrait, "portrait-bonus-intro");
+    await portrait.keyboard.press("Space");
+    await waitState(portrait, "bonusSpin");
+    await sleep(3500);
+    await shot(portrait, "portrait-bonus-board");
+    await portrait.close();
+  }
+} catch (err) {
+  problems.push(`smoke aborted: ${err.message}`);
+} finally {
+  await browser.close();
+}
+
+console.log(problems.length ? `PROBLEMS:\n  ${problems.join("\n  ")}` : "smoke OK — no console/page errors");
+console.log(`shots in ${OUT}`);
 process.exit(problems.length ? 1 : 0);

@@ -1,45 +1,79 @@
 /**
- * GameRules — builds the HTML paytable / rules page. Everything numeric comes
- * from /init (paytable × current bet, bet levels, max win) and from the
- * engine-mirrored stage table, so the page can never disagree with the math.
+ * GameRules — builds the HTML paytable / rules page. Pays come from /init
+ * (paytable × current bet, max win), feature text from `features/game.ts`, so
+ * the page cannot disagree with what the client presents.
  *
- * `images` maps logical keys (see RULE_IMAGE_KEYS) to data URLs rendered
- * from the game's own textures (see rulesImages.ts).
+ * `extractRulesImages()` renders the symbol stills from the game's own atlas
+ * into data URLs once; `buildGameRules()` is rebuilt on every open so the
+ * amounts follow the bet.
  */
+import * as PIXI from "pixi.js";
+import { tex } from "../assets/assets";
+import {
+  BONUS,
+  BONUS_BUY_COST,
+  BONUS_RESPINS,
+  BONUS_TYPES,
+  COIN_SYMBOL,
+  COLLECT_SYMBOL,
+  GOLDEN_BET_COST,
+  HIGH_SYMBOLS,
+  JACKPOTS,
+  LOW_SYMBOLS,
+  WILD_SYMBOL,
+} from "../features/game";
 import type { InitResponse } from "../server/types";
-import { FREE_SPINS_PER_STAGE, MAIN_WILD_MULTIPLIERS, SCATTERS_TO_TRIGGER, STAGES } from "../features/stages";
 import { fmt } from "../util/format";
 
-/** Engine symbol id → display name + symbol-sheet frame. */
-export const SYMBOL_INFO: Record<string, { name: string; frame: string }> = {
-  "1": { name: "Gannicus", frame: "Gannicus.webp" },
-  "2": { name: "Gladiator", frame: "Gladiator.webp" },
-  "3": { name: "Flail", frame: "Weapon1.webp" },
-  "4": { name: "Lion", frame: "Lion.webp" },
-  "5": { name: "Sword & Shield", frame: "Weapon2.webp" },
-  "6": { name: "A", frame: "A.webp" },
-  "7": { name: "K", frame: "K.webp" },
-  "8": { name: "Q", frame: "Q.webp" },
-  "9": { name: "J", frame: "J.webp" },
-  "10": { name: "Wild", frame: "Wild.webp" },
-  "11": { name: "Bonus", frame: "Bonus.webp" },
+/** Engine symbol id → the atlas still shown for it. */
+const FRAME: Record<string, string> = {
+  H1: "symbols-H1",
+  H2: "symbols-H2",
+  H3: "symbols-H3",
+  H4: "symbols-H4",
+  H5: "symbols-H5",
+  L1: "symbols-L1",
+  L2: "symbols-L2",
+  L3: "symbols-L3",
+  L4: "symbols-L4",
+  [WILD_SYMBOL]: "symbols-wild",
+  [COIN_SYMBOL]: "symbols-qh",
+  [COLLECT_SYMBOL]: "symbols-chest",
+  S1: "symbols-sc1",
+  S2: "symbols-sc2",
+  S3: "symbols-sc3",
 };
 
-export const RULE_IMAGE_KEYS = {
-  symbols: Object.values(SYMBOL_INFO).map((s) => s.frame),
-  ui: ["spinButton.webp", "autoplayButton.webp", "fastOn.webp", "soundOn.webp", "betButton.webp", "info.webp"],
-  textures: ["wildsDemo", "betDemo", "betwaysDemo"],
-} as const;
+export async function extractRulesImages(renderer: PIXI.Renderer): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const [id, frame] of Object.entries(FRAME)) {
+    const sprite = new PIXI.Sprite(tex("main", frame));
+    try {
+      out[id] = await renderer.extract.base64({ target: sprite, format: "png" });
+    } catch (err) {
+      console.warn(`GameRules: could not extract ${frame}`, err);
+    } finally {
+      sprite.destroy();
+    }
+  }
+  return out;
+}
 
 export interface GameRulesOptions {
   init: InitResponse;
   bet: number;
   images: Record<string, string>;
   rtpPercent: number;
-  cheatsEnabled: boolean;
 }
 
-export function buildGameRules({ init, bet, images, rtpPercent, cheatsEnabled }: GameRulesOptions): HTMLElement {
+function el(tag: string, style: Partial<CSSStyleDeclaration>, text?: string): HTMLElement {
+  const n = document.createElement(tag);
+  Object.assign(n.style, style);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+export function buildGameRules({ init, bet, images, rtpPercent }: GameRulesOptions): HTMLElement {
   const root = el("div", {
     display: "flex",
     flexDirection: "column",
@@ -51,6 +85,8 @@ export function buildGameRules({ init, bet, images, rtpPercent, cheatsEnabled }:
     width: "100%",
     height: "100%",
   });
+  // A click inside the page must not close the popup (its backdrop does that).
+  root.addEventListener("click", (e) => e.stopPropagation());
 
   const hr = (): HTMLElement =>
     el("hr", {
@@ -61,131 +97,87 @@ export function buildGameRules({ init, bet, images, rtpPercent, cheatsEnabled }:
       background: "linear-gradient(to right, #00000000 0%, #555 33%, #555 66%, #00000000 100%)",
     });
   const h = (text: string): HTMLElement => el("h4", { margin: "0.25em 0", color: "rgb(255, 133, 49)" }, text);
-  const p = (html: string): HTMLElement => {
-    const n = el("p", { fontSize: "0.7em", textAlign: "center", color: "white" });
-    n.innerHTML = html;
-    return n;
-  };
-  const img = (key: string, height = "6em", margin = "0"): HTMLElement => {
+  const p = (text: string): HTMLElement => el("p", { fontSize: "0.7em", textAlign: "center", color: "white", margin: "0.4em 0", whiteSpace: "pre-line" }, text);
+  const img = (id: string, height = "4.5em"): HTMLElement => {
     const i = document.createElement("img");
-    i.src = images[key] ?? "";
-    i.alt = key;
-    Object.assign(i.style, { display: "block", height, width: "auto", margin, objectFit: "contain" });
+    i.src = images[id] ?? "";
+    i.alt = id;
+    Object.assign(i.style, { display: "block", height, width: "auto", objectFit: "contain" });
     return i;
   };
   const row = (nodes: HTMLElement[]): HTMLElement => {
-    const r = el("div", { display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "flex-start", width: "100%", gap: "0.5em" });
-    for (const n of nodes) r.append(n);
+    const r = el("div", { display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "flex-start", width: "100%", gap: "0.6em" });
+    r.append(...nodes);
     return r;
   };
-  const card = (nodes: HTMLElement[], width = "22%"): HTMLElement => {
-    const c = el("div", { display: "flex", flexDirection: "column", alignItems: "center", width, fontSize: "0.7em" });
-    for (const n of nodes) c.append(n);
-    return c;
-  };
-  const list = (items: string[], bullets = true): HTMLElement => {
-    const ul = el("ul", { fontSize: "0.7em", color: "white", textAlign: bullets ? "left" : "center", listStyleType: bullets ? "disc" : "none", padding: bullets ? "0 1em" : "0", margin: "0" });
-    for (const t of items) {
-      const li = document.createElement("li");
-      li.innerHTML = t;
-      ul.append(li);
-    }
-    return ul;
-  };
 
-  const lines = init.paylines?.length ?? 20;
-  const maxWin = init.maxWin;
-  const topStage = STAGES[STAGES.length - 1];
-
-  root.append(hr(), h("Gannicus"));
-  root.append(
-    p(
-      `Gannicus is a 5x3 video slot with ${lines} bet lines.<br>` +
-        `The game features Random Multiplier Wilds and a Free Spins Bonus with a five-stage multiplier ladder.<br>` +
-        `The maximum win is ${maxWin}x bet.`,
-    ),
-  );
-
-  root.append(hr(), h("Wild Symbol"), img("Wild.webp"));
-  root.append(
-    p(
-      `On any base-game spin two Roaming Wilds can appear and land on random reel positions.<br>` +
-        `Each carries a multiplier of x${MAIN_WILD_MULTIPLIERS.join(", x")}.<br>` +
-        `Wild substitutes for every symbol except Bonus. A Multiplier Wild on a winning bet line multiplies that line win; ` +
-        `two or more Multiplier Wilds on the same line add their multipliers together.`,
-    ),
-  );
-
-  root.append(hr(), h("Free Spins Bonus"), row([img("Bonus.webp", "5em"), img("Bonus.webp", "5em"), img("Bonus.webp", "5em")]));
-  root.append(
-    p(
-      `Landing ${SCATTERS_TO_TRIGGER} or more Bonus symbols on a single spin awards ${FREE_SPINS_PER_STAGE} Free Spins.<br>` +
-        `Every Free Spin has two Roaming Multiplier Wilds that move to new positions before each spin.<br>` +
-        `Bonus symbols landing during the Free Spins are collected to climb the multiplier ladder; the symbols that triggered the bonus count too.`,
-    ),
-  );
-  root.append(img("wildsDemo", "3em"));
-  root.append(
-    p(
-      STAGES.map((s, i) =>
-        i === 0
-          ? `Stage 1 (${s.threshold} Bonus symbols): x${s.multiplier} Roaming Wilds.`
-          : `Stage ${i + 1} (${s.threshold} Bonus symbols): +${FREE_SPINS_PER_STAGE} Free Spins with x${s.multiplier} Roaming Multiplier Wilds.`,
-      ).join("<br>") + `<br><br>Each unlocked stage plays after the previous one ends. The ladder tops out at x${topStage.multiplier}.`,
-    ),
-  );
-
-  const controls: [string, string][] = [
-    ["spinButton.webp", "Spin. While the reels turn it becomes Stop: press (or tap the screen) to skip to the result."],
-    ["autoplayButton.webp", "Autoplay: choose how many spins to play automatically, then press Spin. Press Stop to end it."],
-    ["fastOn.webp", "Turbo: every spin stops as soon as the result arrives."],
-    ["soundOn.webp", "Sound on/off."],
-    ["betButton.webp", `Bet: pick a bet level. It cannot be changed during a spin. Bet levels: ${init.bets.map((b) => fmt(b)).join(", ")}.`],
-  ];
-  for (const [frame, text] of controls) root.append(hr(), card([img(frame, "3em", "0.5em"), p(text)], "100%"));
-  if (cheatsEnabled) root.append(hr(), card([p("Cheat button (development builds only): forces a predefined outcome on the next spin.")], "100%"));
-
-  root.append(hr(), h(`Symbol Pays (bet ${fmt(bet)})`));
-  const payCards: HTMLElement[] = [];
-  const paying = Object.keys(init.paytable).filter((id) => init.paytable[id].some((v) => v > 0));
-  for (const id of ["10", ...paying.filter((id) => id !== "10")]) {
-    const info = SYMBOL_INFO[id];
+  /** One symbol with its pays for 5 / 4 / 3 of a kind at the current bet. */
+  const lineBet = bet / Math.max(1, init.paylines?.length ?? 1);
+  const payCard = (id: string): HTMLElement => {
+    const card = el("div", { display: "flex", flexDirection: "column", alignItems: "center", minWidth: "5.5em" });
+    card.append(img(id));
     const pays = init.paytable[id] ?? [];
-    if (!info) continue;
-    const linesHtml = [5, 4, 3]
-      .map((n) => ({ n, v: pays[n - 1] ?? 0 }))
-      .filter(({ v }) => v > 0)
-      .map(({ n, v }) => `${n}: <span style="color: orange">${fmt(v * bet)}</span>`);
-    payCards.push(card([img(info.frame, "5em", "0.2em"), list([info.name, ...linesHtml], false)]));
-  }
-  payCards.push(card([img("Bonus.webp", "5em", "0.2em"), list(["Bonus", "Scatter — triggers Free Spins"], false)]));
-  root.append(row(payCards));
-  root.append(p("Pays shown for the current bet. Line wins are multiplied by the sum of the Multiplier Wilds on the line."));
+    for (let count = pays.length; count >= 1; count--) {
+      const pay = pays[count - 1];
+      if (!pay) continue;
+      const line = el("div", { fontSize: "0.6em", color: "white" });
+      line.append(el("span", { color: "rgb(255, 133, 49)" }, `${count}  `), document.createTextNode(fmt(pay * lineBet)));
+      card.append(line);
+    }
+    return card;
+  };
 
-  root.append(hr(), h("Bet Lines"), img("betwaysDemo", "8em"));
-  root.append(p(`Winning combinations pay left to right on adjacent reels, starting from the leftmost reel.<br>Only the highest winning combination is paid per line.`));
+  root.append(h("3 PIGGY POTS"), p(`5 reels, 4 rows, ${init.paylines?.length ?? 40} fixed paylines. Wins pay left to right on adjacent reels, starting from the first reel.`), hr());
+
+  root.append(h("PAYTABLE"), p(`Pays for a bet of ${fmt(bet)}.`));
+  root.append(row(HIGH_SYMBOLS.map(payCard)), row(LOW_SYMBOLS.map(payCard)), hr());
+
+  root.append(h("WILD"), row([payCard(WILD_SYMBOL)]), p("Wild substitutes for every paying symbol. A stack of mystery symbols on the reels always reveals the same symbol."), hr());
 
   root.append(
+    h("COIN COLLECT"),
+    row([img(COIN_SYMBOL), img(COLLECT_SYMBOL)]),
+    p("Coins carry a cash value. A Chest on the last reel collects the value of every coin on the reels."),
     hr(),
-    h("Rules & Information"),
-    list([
-      `Gannicus is a 5x3 video slot with ${lines} bet lines.`,
-      "Wild symbols substitute for all symbols except Bonus.",
-      `The theoretical return to player (RTP) is ${rtpPercent.toFixed(2)}% and the maximum win is ${maxWin}x bet.`,
-      `If the total win of a game round reaches ${maxWin}x bet, the round ends and the capped amount is paid.`,
-      `Bets are placed in the casino currency; there are ${init.bets.length} bet levels. The bet level cannot be changed during a game round.`,
-      "All wins are displayed and paid in the casino currency according to the paytable.",
-      "If a game round is interrupted, the outcome is settled by the server and shown on relaunch.",
-      "Malfunction voids all plays and pays.",
-    ]),
   );
 
-  return root;
-}
+  root.append(
+    h("JACKPOT COINS"),
+    p(
+      "The four highest coins carry a name instead of a number, in the base game and in every bonus:\n" +
+        JACKPOTS.map((j) => `${j.name} = ${j.multiplier}x the bet (${fmt(j.multiplier * bet)})`).join("\n"),
+    ),
+    hr(),
+  );
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, style: Partial<CSSStyleDeclaration>, text?: string): HTMLElementTagNameMap[K] {
-  const n = document.createElement(tag);
-  Object.assign(n.style, style);
-  if (text !== undefined) n.textContent = text;
-  return n;
+  root.append(h("THE THREE BONUSES"));
+  root.append(
+    p(
+      `Each scatter coin flies into its own pot and may start that pot's hold & spin bonus. ` +
+        `Every bonus starts on an empty 5x4 board with ${BONUS_RESPINS} respins; coins stick, and every new coin or special symbol resets the respins. ` +
+        `The bonus ends when the respins run out or the board is full. The pots growing is decoration only — the chance to trigger does not change.`,
+    ),
+  );
+  for (const t of BONUS_TYPES) {
+    root.append(row([img(BONUS[t].scatter, "3.5em")]), h(`${BONUS[t].name.toUpperCase()} BONUS`), p(BONUS[t].blurb));
+  }
+  root.append(hr());
+
+  root.append(
+    h("GOLDEN BET"),
+    p(`Costs ${GOLDEN_BET_COST}x the bet (${fmt(GOLDEN_BET_COST * bet)}). The reels carry more wilds, coins, chests and scatters. Wins stay multiples of the base bet.`),
+    h("BONUS BUY"),
+    p(`Costs ${BONUS_BUY_COST}x the bet (${fmt(BONUS_BUY_COST * bet)}) and starts one of the three bonuses — a random one, or the one you pick.`),
+    hr(),
+  );
+
+  root.append(
+    h("GENERAL"),
+    p(
+      `The maximum win of a round is ${init.maxWin}x the bet.\n` +
+        `Theoretical return to player: ${rtpPercent.toFixed(2)}%.\n` +
+        `Malfunction voids all pays and plays.`,
+    ),
+  );
+  return root;
 }

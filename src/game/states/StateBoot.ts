@@ -2,15 +2,18 @@
  * StateBoot — one-shot: lock the UI, `await /init`, seed everything
  * display-side from it, start the music, → Idle. A failed /init shows a
  * visible error with the engine URL instead of hanging.
+ *
+ * The engine resets a player to MAIN on /init (a bonus in progress is not
+ * resumed), so boot always lands in the base game.
  */
 import type { State } from "../StateMachine";
 import { S } from "../StateMachine";
 import type GameContext from "../GameContext";
-import { GameState, isFreeSpinState } from "../../server/types";
+import { GameState } from "../../server/types";
 import { setCurrency } from "../../util/format";
 import { MUSIC } from "../../audio/sounds";
-import { randomFillerType } from "../../panel/SymbolView";
-import { REELS, ROWS } from "../../features/stages";
+import { setPaylines } from "../../panel/PaylineView";
+import { BONUS, BONUS_TYPES, REELS, ROWS, buyMode, randomFillerType } from "../../features/game";
 
 export default class StateBoot implements State {
   private exited = false;
@@ -39,32 +42,25 @@ export default class StateBoot implements State {
 
     ctx.initData = data;
     setCurrency(data.currencyCode);
+    setPaylines(data.paylines ?? []);
     ctx.displayBalance = data.balance;
     ctx.bets = data.bets?.length ? [...data.bets] : [data.bet];
     ctx.bet = ctx.bets.includes(data.bet) ? data.bet : ctx.bets[0];
     ctx.serverState = data.state ?? GameState.MAIN;
 
-    if (data.panel?.length === REELS) {
-      ctx.panel.setPanel(data.panel);
-    } else {
-      // Dev fallback only — a production engine config must ship a non-winning initPanel.
-      console.warn("/init carried no launch panel; seeding a random grid");
-      ctx.panel.setPanel(Array.from({ length: REELS }, () => Array.from({ length: ROWS }, randomFillerType)));
-    }
+    // The engine config ships no initPanel yet, so seed a grid of pay symbols
+    // (random, so it can show a line — a production config must ship a non-winning initPanel).
+    ctx.lastPanel =
+      data.panel?.length === REELS ? data.panel : Array.from({ length: REELS }, () => Array.from({ length: ROWS }, randomFillerType));
+    ctx.panel.setPanel(ctx.lastPanel);
 
-    ctx.ui.setup(ctx.bets, ctx.bet, Object.keys(data.rigData ?? {}));
+    ctx.ui.setup(ctx.bets, ctx.bet, Object.keys(data.rigData ?? {}), [
+      { label: "Random", value: buyMode(null) },
+      ...BONUS_TYPES.map((t) => ({ label: BONUS[t].name, value: buyMode(t) })),
+    ]);
     ctx.setWin(0);
     ctx.updateUI();
     ctx.audio.setMusic(MUSIC.main);
-
-    // The engine resets a player to MAIN on /init today; stay correct if it ever resumes a bonus.
-    if (isFreeSpinState(ctx.serverState)) {
-      ctx.ui.setFreeSpins(true);
-      ctx.scene.switchBackground(true);
-      ctx.panel.setBonusFrame(true);
-      ctx.fsm.go(S.FreeSpins);
-      return;
-    }
     ctx.fsm.go(S.Idle);
   }
 

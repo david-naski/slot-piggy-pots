@@ -1,49 +1,95 @@
 /**
- * Wire types — mirror the engine's `src/types.ts` (C:\Projects\engine) for the
- * fields the Gannicus client consumes. Keep in sync with the engine.
+ * Wire types — mirror what the 3 Piggy Pots engine actually sends
+ * (C:\Projects\engine\src\engines\3-piggy-pots\engine.ts). Keep in sync.
  *
- * Money on the wire is plain numbers in currency units. Panels are `panel[reel][row]`.
+ * Money (`win`, `roundWin`, `totalWin`, `balance`) is plain currency numbers.
+ * Coin values (`value`, `baseValue`, `total`, `cells`, `collectors`) are BET
+ * MULTIPLES. Panels are `panel[reel][row]`.
+ *
+ * Flow protocol: stateful multi-call. The triggering spin answers
+ * MAIN_TO_HOLD; each following /spin plays ONE respin (HOLD, no bet taken);
+ * the last one answers HOLD_TO_MAIN and pays the bonus.
  */
 
-/** Engine session states the Gannicus engine actually emits. */
 export const GameState = {
   MAIN: "MAIN",
-  MAIN_TO_BONUS: "MAIN_TO_BONUS",
-  BONUS: "BONUS",
-  BONUS_TO_MAIN: "BONUS_TO_MAIN",
+  MAIN_TO_HOLD: "MAIN_TO_HOLD",
+  HOLD: "HOLD",
+  HOLD_TO_MAIN: "HOLD_TO_MAIN",
 } as const;
 export type GameState = (typeof GameState)[keyof typeof GameState];
 
-/** Spins the engine charges the bet for (free spins are unpaid). */
-export function isPaidState(state: string): boolean {
-  return state === GameState.MAIN || state === GameState.BONUS_TO_MAIN;
-}
-
-/** The spin requested from this state is a free spin (bonus-mode presentation). */
-export function isFreeSpinState(state: string): boolean {
-  return state === GameState.MAIN_TO_BONUS || state === GameState.BONUS;
+/** The next /spin from this state is a bonus respin: no bet is taken. */
+export function isBonusState(state: string): boolean {
+  return state === GameState.MAIN_TO_HOLD || state === GameState.HOLD;
 }
 
 export type Coordinate = { reel: number; row: number };
 
-/** A roaming wild: `symbol` is "10_<multiplier>" (e.g. "10_5"). */
-export type RandomWild = { symbol: string; coordinates: Coordinate };
-
 export type Win = {
   symbol: string;
-  /** Final currency amount (already multiplied, already × bet). */
+  /** Final currency amount. */
   win: number;
-  /** Run length for line wins; 0 for the scatter entry. */
+  /** Run length. */
   odd: number;
   coordinates: Coordinate[];
-  /** 0-based payline index for line wins. */
+  /** 0-based payline index. */
   payline?: number;
-  multiplier?: number;
 };
 
-export type Paytable = Record<string, number[]>;
+/** A coin: `value` in bet multiples. */
+export type Coin = Coordinate & { value: number };
+/** A collect chest paying `win` (currency). */
+export type CollectWin = Coordinate & { win: number };
 
-export type CheatEntry = { panel: string[][]; randomWilds?: RandomWild[] };
+export interface BaseSubResult {
+  kind: "base";
+  reelset: string;
+  panel: string[][];
+  lineWins: Win[];
+  qhValues: Coin[];
+  collectWins: CollectWin[];
+  /** Uncapped line + collect win of this spin (currency). */
+  spinWin: number;
+}
+
+/** What one bonus respin did. */
+export interface BonusStep {
+  spinsLeft: number;
+  /** B3: `value` already includes the column multiplier, `baseValue` is the drawn one. */
+  newCoins: (Coin & { baseValue?: number })[];
+  /** B3: one multiplier per column for this respin's new coins. */
+  columnMultipliers?: number[];
+  /** B1: columns whose collector fired this respin (their 4 cells were emptied). */
+  columnCollects?: { reel: number; value: number }[];
+  /** B1: multiplies every coin on its column (old + new), then leaves. */
+  multiplierSymbol?: Coordinate & { multiplier: number };
+  /** B2: swallows every coin (their cells are emptied) and stays holding the sum. */
+  collect?: Coin;
+  /** B2: 1-based tier the new coins were drawn from, and its value range. */
+  tier?: number;
+  tierRange?: { min: number; max: number };
+  /** B3: sticky coin worth every coin on the panel; the others stay. */
+  collectSymbol?: Coin;
+}
+
+export interface BonusData {
+  type: number;
+  name: string;
+  /** Respins played so far. */
+  respin: number;
+  spinsLeft: number;
+  /** Bonus win so far, in bet multiples. */
+  total: number;
+  /** [reel][row] AFTER this respin; null = empty. */
+  cells: (number | null)[][];
+  /** B1: value banked per column, null = not fired yet. */
+  collectors?: (number | null)[];
+  step: BonusStep;
+}
+
+export type Paytable = Record<string, number[]>;
+export type RigEntry = { panel: string[][]; reelset?: string; bonus?: number };
 
 export interface InitResponse {
   gameId: string;
@@ -58,32 +104,43 @@ export interface InitResponse {
   panelNew: string[][];
   paylines?: number[][];
   paytable: Paytable;
-  rigData: Record<string, CheatEntry>;
+  rigData?: Record<string, RigEntry>;
   wildSymbol?: string;
-  scatterSymbols?: string[];
 }
 
 export interface SpinResponse {
   roundId?: string;
-  /** Reel symbols as they LAND (before wild overlays). */
   panel: string[][];
-  /** Panel with roaming wilds applied — what wins are evaluated on. */
   panelNew: string[][];
   balance: number;
-  /** This spin's win (currency). */
+  /** This request's win (currency). On HOLD_TO_MAIN: the bonus win. */
   roundWin: number;
-  /** Session accumulator: equals roundWin in the base game, the running bonus total in free spins. */
+  /** Base spin: roundWin. Bonus: trigger spin win + bonus win paid so far. */
   totalWin: number;
-  /** roundWin / bet. */
   odd: number;
   state: string;
   wins: Win[];
-  /** Scatter hits (coordinates may be empty). In MAIN only populated when it is a trigger (3+). */
-  scatters?: Win;
-  randomWilds?: RandomWild[];
-  /** Free spins remaining AFTER this spin. */
-  freespins?: number;
-  /** Scatters collected so far in the bonus (drives the multiplier ladder). */
-  scattersCollected?: number;
-  multiplier?: number;
+  /** Base spins: exactly one `base` sub-result. */
+  bocSubSpins?: BaseSubResult[];
+  /** Set on the triggering spin. */
+  bonusType?: number;
+  /** Respins left (trigger spin and bonus respins). */
+  holdspins?: number;
+  bought?: boolean;
+  /** Bonus respins only. */
+  bonus?: BonusData;
+}
+
+/** The base sub-result of a spin response, tolerant of a missing/odd payload. */
+export function baseOf(data: SpinResponse): BaseSubResult {
+  const sub = data.bocSubSpins?.find((s) => s.kind === "base");
+  return {
+    kind: "base",
+    reelset: sub?.reelset ?? "",
+    panel: sub?.panel ?? data.panel,
+    lineWins: sub?.lineWins ?? data.wins ?? [],
+    qhValues: sub?.qhValues ?? [],
+    collectWins: sub?.collectWins ?? [],
+    spinWin: sub?.spinWin ?? data.roundWin,
+  };
 }

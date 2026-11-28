@@ -1,9 +1,9 @@
 {
-  "name": "slot-gannicus",
+  "name": "slot-piggy-pots",
   "private": true,
-  "version": "2.0.0",
+  "version": "0.1.0",
   "type": "module",
-  "description": "Gannicus — 5x3 / 20-line video slot client (Pixi v8 + gsap + Spine), key-based FSM flow, server-authoritative against the naskistudios engine.",
+  "description": "3 Piggy Pots — 5x4 / 40-line video slot client (Pixi v8 + gsap + Spine): coin collect, three hold & spin bonuses, golden bet, bonus buy. Key-based FSM flow, server-authoritative against the naskistudios engine.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@esotericsoftware/spine-pixi-v8": "4.2.119",
+    "@naskistudios/slot-kit": "github:david-naski/slot-kit#semver:^0.1.4",
     "@pixi/sound": "^6.0.1",
     "gsap": "^3.13.0",
     "pixi.js": "^8.18.1"

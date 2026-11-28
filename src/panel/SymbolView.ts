@@ -1,49 +1,118 @@
 /**
- * SymbolView — one reel cell: a Spine rig per symbol id, plus the roaming-wild
- * multiplier skin / label. Symbols are pooled PER TYPE (`SymbolPool`) so a
- * rig is never rebuilt when a reel cycles symbols.
+ * SymbolView — one cell: a Spine rig per symbol id, plus the value label a
+ * coin carries. Symbols are pooled PER TYPE (`SymbolPool`) so a rig is never
+ * rebuilt when a reel cycles symbols.
  *
  * Engine symbol ids → art:
- *   "1" Gannicus (h5)  "2" Gladiator (h4)  "3" flail (h3)  "4" lion (h2)  "5" sword & shield (h1)
- *   "6" A  "7" K  "8" Q  "9" J  (lows rig skins)   "10" wild   "11" bonus (scatter)
+ *   H1 jarl  H2 berserker  H3 shieldmaiden  H4 hammer  H5 axe
+ *   L1 heart  L2 diamond  L3 spade  L4 club   W wild shield
+ *   QH coin (carries a value)   C chest (collects the coins)
+ *   S1 raven / S2 wolf / S3 bull scatter coins (one per bonus)
+ * Bonus-board only (never on the wire as panel ids) — each bonus' special
+ * symbol is its animal on the board background (`bonus_*` skins):
+ *   MULT raven (Column multiplier) · COLLECT_BLUE wolf (Collect coin) ·
+ *   COLLECT_GREEN bull (Multy collect symbol).
+ *
+ * Placement is calibrated, not hand-tuned: every rig is measured once
+ * (`spineFit`) and fitted onto the box its static atlas frame occupies in a
+ * cell, so the Spine symbol sits exactly where the artist drew the still.
  */
 import * as PIXI from "pixi.js";
 import gsap from "gsap";
 import type { Spine } from "@esotericsoftware/spine-pixi-v8";
-import { createSpine, FONTS, type SpineKey } from "../assets/assets";
-import { WILD_SYMBOL } from "../features/stages";
+import { createSpine, FONTS, sheet, type SpineKey } from "../assets/assets";
+import { COIN_SYMBOL, COLLECT_SYMBOL, WILD_SYMBOL, coinLabelColor } from "../features/game";
+import { fitTo, measureSpine, type Box } from "../util/spineFit";
 
-export const SYMBOL_W = 210;
-export const SYMBOL_H = 245;
+/** One reel cell, in panel-art pixels (the reel window of `panelFront`). */
+export const SYMBOL_W = 118;
+export const SYMBOL_H = 110;
+
+/** Symbols are drawn this much larger than their calibrated size, about the cell centre. */
+export const SYMBOL_SCALE = 1.05;
+
+/** The static symbol frames are drawn on a 367x348 canvas that maps onto one cell. */
+const FRAME_CANVAS_W = 367;
+const FRAME_TO_CELL = SYMBOL_W / FRAME_CANVAS_W;
+
+/** Colour of an ordinary coin amount (jackpot names have their own). */
+const VALUE_FILL = 0xfff6c9;
+
+export const COLLECT_BLUE = "COLLECT_BLUE";
+export const COLLECT_GREEN = "COLLECT_GREEN";
+export const MULT_COIN = "MULT";
 
 interface SymbolArt {
   rig: SpineKey;
   skin?: string;
-  scale: number;
-  y: number;
+  /** Static atlas frame used as the placement target. */
+  frame: string;
+  /** Win animation when it is not "match". */
+  match?: string;
+  /** Shows a value label. */
+  coin?: boolean;
+  /** Place the rig by these slots only (see `measureSpine`). */
+  measure?: RegExp;
+  /** Fit onto a cell-centred box of this size instead of onto `frame`. */
+  box?: { width: number; height: number };
+  /** Landing animation when it is not "impact". */
+  land?: string;
 }
 
+/**
+ * The bonus specials are an animal on a board plaque that fills the cell. Their
+ * skins carry glows thousands of units away, so they are placed by the plaque alone.
+ */
+const PLAQUE_BOX = { width: 104, height: 106 };
+
+/**
+ * Every skin of the coins rig is the same disc, so they all take the gold
+ * coin still as their target (the scatter stills are trimmed tighter and
+ * would shrink them).
+ */
+const COIN_FRAME = "symbols-qh";
+
 const ART: Record<string, SymbolArt> = {
-  "1": { rig: "h5", scale: 0.19, y: 0 },
-  "2": { rig: "h4", scale: 0.19, y: 0 },
-  "3": { rig: "h3", scale: 0.19, y: 0 },
-  "4": { rig: "h2", scale: 0.19, y: 0 },
-  "5": { rig: "h1", scale: 0.19, y: 0 },
-  "6": { rig: "lows", skin: "a", scale: 0.18, y: 0 },
-  "7": { rig: "lows", skin: "k", scale: 0.18, y: 0 },
-  "8": { rig: "lows", skin: "q", scale: 0.18, y: 0 },
-  "9": { rig: "lows", skin: "j", scale: 0.18, y: 0 },
-  [WILD_SYMBOL]: { rig: "wild", skin: "wild", scale: 0.18, y: 50 },
-  "11": { rig: "bonus", scale: 0.18, y: 0 },
+  H1: { rig: "h1", frame: "symbols-H1" },
+  H2: { rig: "h2", frame: "symbols-H2" },
+  H3: { rig: "h3", frame: "symbols-H3" },
+  H4: { rig: "hammer", frame: "symbols-H4" },
+  H5: { rig: "axe", frame: "symbols-H5" },
+  L1: { rig: "lows", skin: "L1", frame: "symbols-L1" },
+  L2: { rig: "lows", skin: "L2", frame: "symbols-L2" },
+  L3: { rig: "lows", skin: "L3", frame: "symbols-L3" },
+  L4: { rig: "lows", skin: "L4", frame: "symbols-L4" },
+  [WILD_SYMBOL]: { rig: "wild", frame: "symbols-wild" },
+  [COLLECT_SYMBOL]: { rig: "chest", frame: "symbols-chest", match: "match1" },
+  [COIN_SYMBOL]: { rig: "coins", skin: "gold", frame: COIN_FRAME, coin: true },
+  // Base-game scatters: the red / blue / green coin skins (raven / wolf / bull).
+  S1: { rig: "coins", skin: "red", frame: COIN_FRAME },
+  S2: { rig: "coins", skin: "blue", frame: COIN_FRAME },
+  S3: { rig: "coins", skin: "green", frame: COIN_FRAME },
+  // Bonus-board specials: the animal on the board background.
+  [COLLECT_BLUE]: { rig: "coins", skin: "bonus_wolf", frame: COIN_FRAME, coin: true, measure: /^base_22$/, box: PLAQUE_BOX, land: "transitionWolf" },
+  [COLLECT_GREEN]: { rig: "coins", skin: "bonus_bull", frame: COIN_FRAME, coin: true, measure: /^bull_22$/, box: PLAQUE_BOX, land: "transitionBull" },
+  [MULT_COIN]: { rig: "coins", skin: "bonus_raven", frame: COIN_FRAME, coin: true, measure: /^base_32$/, box: PLAQUE_BOX },
 };
 /** Unknown ids never crash: render a low symbol and log once. */
-const FALLBACK_ART: SymbolArt = { rig: "lows", skin: "q", scale: 0.18, y: 0 };
+const FALLBACK = "L4";
 const warned = new Set<string>();
 
-/** Symbol ids reels cycle through while spinning (no wild/scatter teasing). */
-export const SPIN_FILLER_TYPES = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
-export function randomFillerType(): string {
-  return SPIN_FILLER_TYPES[Math.floor(Math.random() * SPIN_FILLER_TYPES.length)];
+/** Per-type placement, measured once. */
+const fits = new Map<string, { scale: number; x: number; y: number }>();
+
+/** Where the static frame sits in a cell (cell-centred coordinates). */
+function targetBox(frame: string): Box {
+  const data = sheet("main").data.frames[frame];
+  const src = data.sourceSize ?? { w: data.frame.w, h: data.frame.h };
+  const sss = data.spriteSourceSize ?? { x: 0, y: 0, w: data.frame.w, h: data.frame.h };
+  // Frames drawn on a larger canvas than the standard one (coin, chest, wild) are centred on the cell too.
+  return {
+    x: (sss.x - src.w / 2) * FRAME_TO_CELL,
+    y: (sss.y - src.h / 2) * FRAME_TO_CELL,
+    width: data.frame.w * FRAME_TO_CELL,
+    height: data.frame.h * FRAME_TO_CELL,
+  };
 }
 
 export interface SymbolHome {
@@ -54,124 +123,143 @@ export interface SymbolHome {
 
 export class SymbolView extends PIXI.Container {
   readonly type: string;
-  readonly isWild: boolean;
-  private spine: Spine;
-  private multLabel: PIXI.Text;
-  private multiplier = 1;
-  /** Where the symbol lives when it is not lifted above the dark layer for a win highlight. */
+  readonly isCoin: boolean;
+  private readonly spine: Spine;
+  private readonly matchAnimation: string;
+  private readonly landAnimation: string;
+  private valueLabel: PIXI.Text | null = null;
+  /** Where the symbol lives when it is not lifted above the dim layer for a win highlight. */
   home: SymbolHome | null = null;
 
   constructor(type: string) {
     super();
     this.type = type;
-    this.isWild = type === WILD_SYMBOL;
     let art = ART[type];
     if (!art) {
       if (!warned.has(type)) {
         warned.add(type);
         console.error(`SymbolView: unknown symbol id "${type}"`);
       }
-      art = FALLBACK_ART;
+      art = ART[FALLBACK];
     }
+    this.isCoin = !!art.coin;
+    this.matchAnimation = art.match ?? "match";
+    this.landAnimation = art.land ?? "impact";
+
     this.spine = createSpine(art.rig);
-    if (art.skin) this.spine.skeleton.setSkinByName(art.skin);
-    this.spine.scale.set(art.scale);
-    this.spine.y = art.y;
+    if (art.skin) {
+      this.spine.skeleton.setSkinByName(art.skin);
+      this.spine.skeleton.setSlotsToSetupPose();
+    }
     this.spine.state.addListener({
       complete: (entry) => {
         if (entry.animation) this.emit(`anim:${entry.animation.name}`);
       },
     });
     this.addChild(this.spine);
+    this.idle(false);
+    this.place(type, art);
 
-    this.multLabel = new PIXI.Text({
-      text: "",
-      style: {
-        fontSize: 70,
-        fontFamily: FONTS.text,
-        fill: 0xffdd00,
-        fontWeight: "bold",
-        stroke: { color: 0x000000, width: 5 },
-      },
-    });
-    this.multLabel.anchor.set(0.5);
-    this.multLabel.visible = false;
-    this.addChild(this.multLabel);
-
-    this.idle();
+    if (art.coin) {
+      this.valueLabel = new PIXI.Text({
+        text: "",
+        style: {
+          fontFamily: FONTS.text,
+          fontSize: 34,
+          fill: VALUE_FILL,
+          align: "center",
+          stroke: { color: 0x5a2500, width: 6, join: "round" },
+        },
+      });
+      this.valueLabel.anchor.set(0.5);
+      this.valueLabel.visible = false;
+      this.addChild(this.valueLabel);
+    }
   }
 
-  private get idleAnimation(): string {
-    return this.isWild ? "m_idle_on" : "idle";
+  private place(type: string, art: SymbolArt): void {
+    let fit = fits.get(type);
+    if (!fit) {
+      this.spine.state.apply(this.spine.skeleton);
+      const measured = measureSpine(this.spine, art.measure);
+      const target = art.box ? { x: -art.box.width / 2, y: -art.box.height / 2, ...art.box } : targetBox(art.frame);
+      fit = measured ? fitTo(measured, target) : { scale: 0.05, x: 0, y: 0 };
+      fits.set(type, fit);
+    }
+    this.spine.scale.set(fit.scale * SYMBOL_SCALE);
+    this.spine.position.set(fit.x * SYMBOL_SCALE, fit.y * SYMBOL_SCALE);
   }
 
-  getMultiplier(): number {
-    return this.multiplier;
+  // ── coin value ────────────────────────────────────────────────────────────
+
+  /** Text on the coin face ("" hides it). Ignored by symbols that carry no value. */
+  setValue(text: string): void {
+    const label = this.valueLabel;
+    if (!label) return;
+    label.text = text;
+    label.style.fill = coinLabelColor(text) ?? VALUE_FILL;
+    label.visible = text.length > 0;
+    // Long amounts shrink to stay on the coin.
+    label.scale.set(Math.min(1, (SYMBOL_W * 0.62) / Math.max(1, label.width / label.scale.x)));
   }
 
-  /**
-   * Roaming-wild multiplier. Uses the rig's skin when the art has one
-   * (w, x2, x3, x5, x20) and falls back to the plain wild skin + a text label
-   * otherwise (the engine's stage-5 ladder pays x10, which has no skin).
-   */
-  setMultiplier(multiplier: number): void {
-    if (!this.isWild) return;
-    this.multiplier = multiplier;
-    const skinName = multiplier <= 1 ? "w" : `x${multiplier}`;
-    const hasSkin = !!this.spine.skeleton.data.findSkin(skinName);
-    this.spine.skeleton.setSkinByName(hasSkin ? skinName : "w");
-    this.spine.skeleton.setSlotsToSetupPose();
-    this.multLabel.visible = !hasSkin && multiplier > 1;
-    this.multLabel.text = `x${multiplier}`;
-    this.idle();
+  /** A short pop on the label when its value changes. */
+  pulseValue(): void {
+    const label = this.valueLabel;
+    if (!label) return;
+    const s = label.scale.x;
+    gsap.killTweensOf(label.scale);
+    gsap.fromTo(label.scale, { x: s * 1.6, y: s * 1.6 }, { x: s, y: s, duration: 0.3, ease: "back.out(2)" });
   }
 
-  /** Loop the idle at a random phase so a row of identical symbols does not move in lockstep. */
-  idle(): void {
-    const name = this.idleAnimation;
-    const anim = this.spine.skeleton.data.findAnimation(name);
+  // ── animation ─────────────────────────────────────────────────────────────
+
+  /** Loop the idle; `randomPhase` keeps a row of identical symbols out of lockstep. */
+  idle(randomPhase = true): void {
+    const anim = this.spine.skeleton.data.findAnimation("idle");
     if (!anim) return;
-    const entry = this.spine.state.setAnimation(0, name, true);
-    entry.timeScale = 0.5;
-    this.spine.state.update(Math.random() * anim.duration);
+    this.spine.state.setAnimation(0, "idle", true);
+    if (randomPhase) this.spine.state.update(Math.random() * anim.duration);
   }
 
+  /** The impact as a reel (or a bonus coin) lands. */
   land(): void {
-    this.spine.state.setAnimation(0, "land", false);
-    this.spine.state.addAnimation(0, this.idleAnimation, true, 0);
+    if (!this.spine.skeleton.data.findAnimation(this.landAnimation)) return;
+    this.spine.state.setAnimation(0, this.landAnimation, false);
+    this.spine.state.addAnimation(0, "idle", true, 0);
   }
 
   /** Play the win highlight once; resolves when it completes (capped, shorter when quick). */
   playMatch(quick = false): Promise<void> {
     return new Promise((resolve) => {
+      const name = this.matchAnimation;
       let done = false;
       const finish = (): void => {
         if (done) return;
         done = true;
-        this.off("anim:match", finish);
+        this.off(`anim:${name}`, finish);
         resolve();
       };
-      this.once("anim:match", finish);
-      this.spine.state.setAnimation(0, "match", false);
-      this.spine.state.addAnimation(0, this.idleAnimation, true, 0);
-      gsap.delayedCall(quick ? 0.35 : 1.6, finish);
+      this.once(`anim:${name}`, finish);
+      this.spine.state.setAnimation(0, name, false);
+      this.spine.state.addAnimation(0, "idle", true, 0);
+      gsap.delayedCall(quick ? 0.3 : 1.4, finish);
     });
   }
 
   /** Pool reset: a pristine symbol of this type. */
   resetForPool(): void {
     gsap.killTweensOf(this);
+    gsap.killTweensOf(this.scale);
     this.visible = true;
     this.alpha = 1;
     this.scale.set(1);
     this.position.set(0, 0);
     this.angle = 0;
     this.home = null;
-    if (this.isWild) {
-      this.multiplier = 1;
-      this.multLabel.visible = false;
-      this.spine.skeleton.setSkinByName("wild");
-      this.spine.skeleton.setSlotsToSetupPose();
+    if (this.valueLabel) {
+      gsap.killTweensOf(this.valueLabel.scale);
+      this.setValue("");
     }
     this.idle();
   }
@@ -189,6 +277,7 @@ export class SymbolPool {
 
   release(view: SymbolView): void {
     gsap.killTweensOf(view);
+    gsap.killTweensOf(view.scale);
     view.parent?.removeChild(view);
     let list = this.pools.get(view.type);
     if (!list) {
@@ -199,7 +288,7 @@ export class SymbolPool {
   }
 
   /** Build symbols up front so the first spins never stutter on rig creation. */
-  prewarm(perType: number, types: string[] = [...SPIN_FILLER_TYPES, WILD_SYMBOL, "11"]): void {
+  prewarm(perType: number, types: readonly string[]): void {
     for (const type of types) {
       for (let i = 0; i < perType; i++) this.release(new SymbolView(type));
     }

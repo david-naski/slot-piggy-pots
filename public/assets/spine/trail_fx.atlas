@@ -1,0 +1,13 @@
+trail_fx.png
+size:380,380
+filter:Linear,Linear
+pma:true
+scale:0.8
+booom
+bounds:2,133,309,245
+offsets:6,21,318,282
+particles
+bounds:2,2,130,129
+offsets:7,6,144,142
+small_particle
+bounds:313,356,23,22

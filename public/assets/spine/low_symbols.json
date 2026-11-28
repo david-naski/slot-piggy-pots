@@ -1,0 +1,1830 @@
+{
+    "skeleton": {
+        "hash": "hZto0iDmuhg",
+        "spine": "4.2.43",
+        "x": -3189.35,
+        "y": -11063.88,
+        "width": 16651.25,
+        "height": 18340.06,
+        "images": "./images/",
+        "audio": "./audio"
+    },
+    "bones": [
+        {
+            "name": "root"
+        },
+        {
+            "name": "heart_base",
+            "parent": "root",
+            "x": 1014.76,
+            "y": 839.53
+        },
+        {
+            "name": "diamond_base",
+            "parent": "root",
+            "x": 2340.76,
+            "y": 905.53
+        },
+        {
+            "name": "club_base",
+            "parent": "root",
+            "x": 3624.76,
+            "y": 917.53
+        },
+        {
+            "name": "spade",
+            "parent": "root",
+            "x": 5044.56,
+            "y": 851.81
+        },
+        {
+            "name": "heart_glow",
+            "parent": "heart_base",
+            "x": -34.24,
+            "y": 29.78
+        },
+        {
+            "name": "diamond_glow",
+            "parent": "diamond_base",
+            "x": 18.9,
+            "y": 55.32
+        },
+        {
+            "name": "club_glow",
+            "parent": "club_base",
+            "x": 24.9,
+            "y": 49.32
+        },
+        {
+            "name": "spade_glow",
+            "parent": "spade",
+            "x": 17.13,
+            "y": 67.03
+        }
+    ],
+    "slots": [
+        {
+            "name": "Panel-Idle",
+            "bone": "root",
+            "color": "ffffff6e"
+        },
+        {
+            "name": "base",
+            "bone": "spade",
+            "attachment": "base"
+        },
+        {
+            "name": "spade_glow",
+            "bone": "spade_glow",
+            "attachment": "spade_glow",
+            "blend": "additive"
+        },
+        {
+            "name": "spade",
+            "bone": "spade",
+            "attachment": "spade"
+        },
+        {
+            "name": "spade2",
+            "bone": "spade",
+            "color": "ffffff00",
+            "attachment": "spade",
+            "blend": "additive"
+        },
+        {
+            "name": "club_base",
+            "bone": "club_base",
+            "attachment": "club_base"
+        },
+        {
+            "name": "club_glow",
+            "bone": "club_glow",
+            "attachment": "club_glow",
+            "blend": "additive"
+        },
+        {
+            "name": "club",
+            "bone": "club_base",
+            "attachment": "club"
+        },
+        {
+            "name": "club2",
+            "bone": "club_base",
+            "color": "ffffff00",
+            "attachment": "club",
+            "blend": "additive"
+        },
+        {
+            "name": "diamond_base",
+            "bone": "diamond_base",
+            "attachment": "diamond_base"
+        },
+        {
+            "name": "diamond_glow",
+            "bone": "diamond_glow",
+            "attachment": "diamond_glow",
+            "blend": "additive"
+        },
+        {
+            "name": "diamond",
+            "bone": "diamond_base",
+            "attachment": "diamond"
+        },
+        {
+            "name": "diamond2",
+            "bone": "diamond_base",
+            "attachment": "diamond",
+            "blend": "additive"
+        },
+        {
+            "name": "heart_base",
+            "bone": "heart_base",
+            "attachment": "heart_base"
+        },
+        {
+            "name": "heart_glow",
+            "bone": "heart_glow",
+            "attachment": "heart_glow",
+            "blend": "additive"
+        },
+        {
+            "name": "heart",
+            "bone": "heart_base",
+            "attachment": "heart"
+        },
+        {
+            "name": "heart2",
+            "bone": "heart_base",
+            "color": "ffffff00",
+            "attachment": "heart",
+            "blend": "additive"
+        }
+    ],
+    "skins": [
+        {
+            "name": "L3",
+            "attachments": {
+                "club": {
+                    "club": {
+                        "x": 34.24,
+                        "y": -67.03,
+                        "width": 904,
+                        "height": 903
+                    }
+                },
+                "club2": {
+                    "club": {
+                        "x": 34.24,
+                        "y": -67.03,
+                        "width": 904,
+                        "height": 903
+                    }
+                },
+                "club_base": {
+                    "club_base": {
+                        "x": 31.74,
+                        "y": -141.03,
+                        "width": 1109,
+                        "height": 1187
+                    }
+                },
+                "club_glow": {
+                    "club_glow": {
+                        "x": 73.34,
+                        "y": -28.35,
+                        "width": 1628,
+                        "height": 1595
+                    }
+                }
+            }
+        },
+        {
+            "name": "L2",
+            "attachments": {
+                "diamond": {
+                    "diamond": {
+                        "x": 17.24,
+                        "y": -20.03,
+                        "width": 812,
+                        "height": 895
+                    }
+                },
+                "diamond2": {
+                    "diamond": {
+                        "x": 17.24,
+                        "y": -20.03,
+                        "width": 812,
+                        "height": 895
+                    }
+                },
+                "diamond_base": {
+                    "diamond_base": {
+                        "x": 18.74,
+                        "y": -129.53,
+                        "width": 1025,
+                        "height": 1262
+                    }
+                },
+                "diamond_glow": {
+                    "diamond_glow": {
+                        "x": 11.34,
+                        "y": -27.85,
+                        "width": 1396,
+                        "height": 1510
+                    }
+                }
+            }
+        },
+        {
+            "name": "L1",
+            "attachments": {
+                "heart": {
+                    "heart": {
+                        "x": 26.74,
+                        "y": 8.47,
+                        "width": 973,
+                        "height": 826
+                    }
+                },
+                "heart2": {
+                    "heart": {
+                        "x": 26.74,
+                        "y": 8.47,
+                        "width": 973,
+                        "height": 826
+                    }
+                },
+                "heart_base": {
+                    "heart_base": {
+                        "x": 29.24,
+                        "y": -63.53,
+                        "width": 1166,
+                        "height": 1142
+                    }
+                },
+                "heart_glow": {
+                    "heart_glow": {
+                        "x": 49.48,
+                        "y": 62.69,
+                        "width": 1808,
+                        "height": 1554
+                    }
+                }
+            }
+        },
+        {
+            "name": "L4",
+            "attachments": {
+                "base": {
+                    "base": {
+                        "x": 1.94,
+                        "y": -75.82,
+                        "width": 1157,
+                        "height": 1190
+                    }
+                },
+                "spade": {
+                    "spade": {
+                        "x": 22.44,
+                        "y": -7.32,
+                        "width": 954,
+                        "height": 941
+                    }
+                },
+                "spade2": {
+                    "spade": {
+                        "x": 22.44,
+                        "y": -7.32,
+                        "width": 954,
+                        "height": 941
+                    }
+                },
+                "spade_glow": {
+                    "spade_glow": {
+                        "x": 22.82,
+                        "y": 19.65,
+                        "width": 1705,
+                        "height": 1627
+                    }
+                }
+            }
+        }
+    ],
+    "animations": {
+        "idle": {
+            "slots": {
+                "club_glow": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "diamond2": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "diamond_glow": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "heart_glow": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0667,
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "spade_glow": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00"
+                        }
+                    ]
+                }
+            },
+            "bones": {
+                "club_base": {
+                    "translate": [
+                        {
+                            "x": -3720,
+                            "y": -876
+                        }
+                    ]
+                },
+                "diamond_base": {
+                    "translate": [
+                        {
+                            "x": -2316,
+                            "y": -852
+                        }
+                    ]
+                },
+                "heart_base": {
+                    "translate": [
+                        {
+                            "x": -1015.79,
+                            "y": -826.8
+                        }
+                    ]
+                },
+                "spade": {
+                    "translate": [
+                        {
+                            "x": -5028,
+                            "y": -732
+                        }
+                    ]
+                }
+            }
+        },
+        "impact": {
+            "slots": {
+                "club_glow": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "diamond2": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "diamond_glow": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "heart_glow": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "spade_glow": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00"
+                        }
+                    ]
+                }
+            },
+            "bones": {
+                "club_base": {
+                    "translate": [
+                        {
+                            "x": -3720,
+                            "y": -876,
+                            "curve": [
+                                0.028,
+                                -3720,
+                                0.072,
+                                -3720,
+                                0.028,
+                                -876,
+                                0.072,
+                                -814.57
+                            ]
+                        },
+                        {
+                            "time": 0.1,
+                            "x": -3720,
+                            "y": -814.57,
+                            "curve": [
+                                0.133,
+                                -3720,
+                                0.167,
+                                -3720,
+                                0.133,
+                                -814.57,
+                                0.167,
+                                -937.43
+                            ]
+                        },
+                        {
+                            "time": 0.2,
+                            "x": -3720,
+                            "y": -937.43,
+                            "curve": [
+                                0.251,
+                                -3720,
+                                0.283,
+                                -3720,
+                                0.251,
+                                -937.43,
+                                0.283,
+                                -876
+                            ]
+                        },
+                        {
+                            "time": 0.3333,
+                            "x": -3720,
+                            "y": -876
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "curve": [
+                                0.022,
+                                1,
+                                0.044,
+                                0.918,
+                                0.022,
+                                1,
+                                0.044,
+                                1.082
+                            ]
+                        },
+                        {
+                            "time": 0.0667,
+                            "x": 0.918,
+                            "y": 1.082,
+                            "curve": [
+                                0.1,
+                                0.918,
+                                0.133,
+                                1.112,
+                                0.1,
+                                1.082,
+                                0.133,
+                                0.946
+                            ]
+                        },
+                        {
+                            "time": 0.1667,
+                            "x": 1.112,
+                            "y": 0.946,
+                            "curve": [
+                                0.222,
+                                1.112,
+                                0.278,
+                                1,
+                                0.222,
+                                0.946,
+                                0.278,
+                                1
+                            ]
+                        },
+                        {
+                            "time": 0.3333
+                        }
+                    ]
+                },
+                "diamond_base": {
+                    "translate": [
+                        {
+                            "x": -2316,
+                            "y": -852,
+                            "curve": [
+                                0.028,
+                                -2316,
+                                0.072,
+                                -2316,
+                                0.018,
+                                -831.15,
+                                0.055,
+                                -807.13
+                            ]
+                        },
+                        {
+                            "time": 0.1,
+                            "x": -2316,
+                            "y": -802.22,
+                            "curve": [
+                                0.133,
+                                -2316,
+                                0.167,
+                                -2316,
+                                0.13,
+                                -828.83,
+                                0.145,
+                                -922.89
+                            ]
+                        },
+                        {
+                            "time": 0.2,
+                            "x": -2316,
+                            "y": -934.09,
+                            "curve": [
+                                0.251,
+                                -2316,
+                                0.283,
+                                -2316,
+                                0.282,
+                                -933.59,
+                                0.272,
+                                -852.2
+                            ]
+                        },
+                        {
+                            "time": 0.3333,
+                            "x": -2316,
+                            "y": -852
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "curve": [
+                                0.014,
+                                0.973,
+                                0.031,
+                                0.959,
+                                0.014,
+                                1.031,
+                                0.031,
+                                1.047
+                            ]
+                        },
+                        {
+                            "time": 0.0667,
+                            "x": 0.953,
+                            "y": 1.054,
+                            "curve": [
+                                0.097,
+                                0.998,
+                                0.111,
+                                1.071,
+                                0.097,
+                                1.011,
+                                0.111,
+                                0.928
+                            ]
+                        },
+                        {
+                            "time": 0.1667,
+                            "x": 1.09,
+                            "y": 0.91,
+                            "curve": [
+                                0.256,
+                                1.089,
+                                0.266,
+                                1,
+                                0.256,
+                                0.911,
+                                0.266,
+                                1
+                            ]
+                        },
+                        {
+                            "time": 0.3333
+                        }
+                    ]
+                },
+                "heart_base": {
+                    "translate": [
+                        {
+                            "x": -1015.79,
+                            "y": -826.8,
+                            "curve": [
+                                0.028,
+                                -1015.79,
+                                0.072,
+                                -1015.79,
+                                0.028,
+                                -826.8,
+                                0.072,
+                                -778.8
+                            ]
+                        },
+                        {
+                            "time": 0.1,
+                            "x": -1015.79,
+                            "y": -778.8,
+                            "curve": [
+                                0.133,
+                                -1015.79,
+                                0.167,
+                                -1015.79,
+                                0.133,
+                                -778.8,
+                                0.172,
+                                -832.41
+                            ]
+                        },
+                        {
+                            "time": 0.2,
+                            "x": -1015.79,
+                            "y": -879.99,
+                            "curve": [
+                                0.251,
+                                -1015.79,
+                                0.283,
+                                -1015.79,
+                                0.251,
+                                -879.99,
+                                0.283,
+                                -826.8
+                            ]
+                        },
+                        {
+                            "time": 0.3333,
+                            "x": -1015.79,
+                            "y": -826.8
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "curve": [
+                                0.022,
+                                1,
+                                0.044,
+                                0.946,
+                                0.022,
+                                1,
+                                0.044,
+                                1.054
+                            ]
+                        },
+                        {
+                            "time": 0.0667,
+                            "x": 0.946,
+                            "y": 1.054,
+                            "curve": [
+                                0.1,
+                                0.946,
+                                0.139,
+                                0.999,
+                                0.1,
+                                1.054,
+                                0.139,
+                                1.001
+                            ]
+                        },
+                        {
+                            "time": 0.1667,
+                            "x": 1.057,
+                            "y": 0.941,
+                            "curve": [
+                                0.222,
+                                1.057,
+                                0.278,
+                                1,
+                                0.222,
+                                0.941,
+                                0.278,
+                                1
+                            ]
+                        },
+                        {
+                            "time": 0.3333
+                        }
+                    ]
+                },
+                "spade": {
+                    "translate": [
+                        {
+                            "x": -5028,
+                            "y": -732,
+                            "curve": [
+                                0.028,
+                                -5028,
+                                0.072,
+                                -5028,
+                                0.028,
+                                -732,
+                                0.072,
+                                -686.52
+                            ]
+                        },
+                        {
+                            "time": 0.1,
+                            "x": -5028,
+                            "y": -686.52,
+                            "curve": [
+                                0.133,
+                                -5028,
+                                0.167,
+                                -5028,
+                                0.133,
+                                -686.52,
+                                0.167,
+                                -777.48
+                            ]
+                        },
+                        {
+                            "time": 0.2,
+                            "x": -5028,
+                            "y": -777.48,
+                            "curve": [
+                                0.251,
+                                -5028,
+                                0.283,
+                                -5028,
+                                0.251,
+                                -777.48,
+                                0.283,
+                                -732
+                            ]
+                        },
+                        {
+                            "time": 0.3333,
+                            "x": -5028,
+                            "y": -732
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "curve": [
+                                0.022,
+                                1,
+                                0.044,
+                                0.935,
+                                0.022,
+                                1,
+                                0.044,
+                                1.065
+                            ]
+                        },
+                        {
+                            "time": 0.0667,
+                            "x": 0.935,
+                            "y": 1.065,
+                            "curve": [
+                                0.1,
+                                0.935,
+                                0.133,
+                                1.065,
+                                0.1,
+                                1.065,
+                                0.133,
+                                0.935
+                            ]
+                        },
+                        {
+                            "time": 0.1667,
+                            "x": 1.065,
+                            "y": 0.935,
+                            "curve": [
+                                0.222,
+                                1.065,
+                                0.278,
+                                1,
+                                0.222,
+                                0.935,
+                                0.278,
+                                1
+                            ]
+                        },
+                        {
+                            "time": 0.3333
+                        }
+                    ]
+                }
+            }
+        },
+        "match": {
+            "slots": {
+                "club2": {
+                    "rgba": [
+                        {
+                            "time": 0.0667,
+                            "color": "ffffff00",
+                            "curve": [
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.395,
+                                0.03,
+                                0.521,
+                                0.07
+                            ]
+                        },
+                        {
+                            "time": 0.6333,
+                            "color": "ffffff24",
+                            "curve": [
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.784,
+                                0.05,
+                                0.889,
+                                0.03
+                            ]
+                        },
+                        {
+                            "time": 1.2,
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "club_glow": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.1,
+                            "color": "ffffff00",
+                            "curve": [
+                                0.278,
+                                1,
+                                0.456,
+                                1,
+                                0.278,
+                                1,
+                                0.456,
+                                1,
+                                0.278,
+                                1,
+                                0.456,
+                                1,
+                                0.243,
+                                0.59,
+                                0.337,
+                                0.79
+                            ]
+                        },
+                        {
+                            "time": 0.6333,
+                            "color": "ffffffff",
+                            "curve": [
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.965,
+                                0.77,
+                                1.05,
+                                0.55
+                            ]
+                        },
+                        {
+                            "time": 1.2,
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "diamond2": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0667,
+                            "color": "ffffff00",
+                            "curve": [
+                                0.267,
+                                1,
+                                0.467,
+                                1,
+                                0.267,
+                                1,
+                                0.467,
+                                1,
+                                0.267,
+                                1,
+                                0.467,
+                                1,
+                                0.224,
+                                0.69,
+                                0.311,
+                                0.79
+                            ]
+                        },
+                        {
+                            "time": 0.6667,
+                            "color": "ffffffff",
+                            "curve": [
+                                0.844,
+                                1,
+                                1.022,
+                                1,
+                                0.844,
+                                1,
+                                1.022,
+                                1,
+                                0.844,
+                                1,
+                                1.022,
+                                1,
+                                0.98,
+                                0.73,
+                                1.063,
+                                0.5
+                            ]
+                        },
+                        {
+                            "time": 1.2,
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "diamond_glow": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0667,
+                            "color": "ffffff00",
+                            "curve": [
+                                0.178,
+                                1,
+                                0.289,
+                                1,
+                                0.178,
+                                1,
+                                0.289,
+                                1,
+                                0.178,
+                                1,
+                                0.289,
+                                1,
+                                0.187,
+                                0.76,
+                                0.228,
+                                0.88
+                            ]
+                        },
+                        {
+                            "time": 0.4,
+                            "color": "ffffffff",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.6333,
+                            "color": "ffffffff",
+                            "curve": [
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.955,
+                                0.8,
+                                1.067,
+                                0.5
+                            ]
+                        },
+                        {
+                            "time": 1.2,
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "heart2": {
+                    "rgba": [
+                        {
+                            "time": 0.0667,
+                            "color": "ffffff00",
+                            "curve": [
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.283,
+                                0.01,
+                                0.395,
+                                0.99
+                            ]
+                        },
+                        {
+                            "time": 0.6333,
+                            "color": "ffffffff",
+                            "curve": [
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.965,
+                                0.87,
+                                1.053,
+                                0.47
+                            ]
+                        },
+                        {
+                            "time": 1.2,
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "heart_glow": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0667,
+                            "color": "ffffff00",
+                            "curve": [
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.286,
+                                0.96,
+                                0.395,
+                                0.7
+                            ]
+                        },
+                        {
+                            "time": 0.6333,
+                            "color": "ffffffb4",
+                            "curve": [
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                1.003,
+                                0.56,
+                                1.066,
+                                0.5
+                            ]
+                        },
+                        {
+                            "time": 1.2,
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "spade2": {
+                    "rgba": [
+                        {
+                            "time": 0.0667,
+                            "color": "ffffff00",
+                            "curve": [
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.22,
+                                0.29,
+                                0.352,
+                                0.4
+                            ]
+                        },
+                        {
+                            "time": 0.6333,
+                            "color": "ffffff78",
+                            "curve": [
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.929,
+                                0.35,
+                                1.035,
+                                0.23
+                            ]
+                        },
+                        {
+                            "time": 1.2,
+                            "color": "ffffff00"
+                        }
+                    ]
+                },
+                "spade_glow": {
+                    "rgba": [
+                        {
+                            "color": "ffffff00",
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.0667,
+                            "color": "ffffff00",
+                            "curve": [
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.256,
+                                1,
+                                0.444,
+                                1,
+                                0.254,
+                                0.68,
+                                0.348,
+                                0.84
+                            ]
+                        },
+                        {
+                            "time": 0.6333,
+                            "color": "ffffffff",
+                            "curve": [
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.822,
+                                1,
+                                1.011,
+                                1,
+                                0.973,
+                                0.7,
+                                1.058,
+                                0.46
+                            ]
+                        },
+                        {
+                            "time": 1.2,
+                            "color": "ffffff00"
+                        }
+                    ]
+                }
+            },
+            "bones": {
+                "club_base": {
+                    "rotate": [
+                        {
+                            "curve": [
+                                0.055,
+                                0,
+                                0.145,
+                                1.7
+                            ]
+                        },
+                        {
+                            "time": 0.2,
+                            "value": 1.7,
+                            "curve": [
+                                0.389,
+                                1.7,
+                                0.578,
+                                -4.47
+                            ]
+                        },
+                        {
+                            "time": 0.7667,
+                            "value": -4.47,
+                            "curve": [
+                                0.93,
+                                -4.47,
+                                1.037,
+                                0
+                            ]
+                        },
+                        {
+                            "time": 1.2
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "x": -3720,
+                            "y": -876
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "curve": [
+                                0.022,
+                                1,
+                                0.044,
+                                0.903,
+                                0.022,
+                                1,
+                                0.044,
+                                0.903
+                            ]
+                        },
+                        {
+                            "time": 0.0667,
+                            "x": 0.903,
+                            "y": 0.903,
+                            "curve": [
+                                0.209,
+                                1.108,
+                                0.315,
+                                1.217,
+                                0.209,
+                                1.108,
+                                0.315,
+                                1.217
+                            ]
+                        },
+                        {
+                            "time": 0.6333,
+                            "x": 1.237,
+                            "y": 1.237,
+                            "curve": [
+                                0.994,
+                                1.183,
+                                1.086,
+                                1.131,
+                                0.994,
+                                1.183,
+                                1.086,
+                                1.131
+                            ]
+                        },
+                        {
+                            "time": 1.2
+                        }
+                    ]
+                },
+                "club_glow": {
+                    "scale": [
+                        {
+                            "curve": [
+                                0.022,
+                                1,
+                                0.044,
+                                0.607,
+                                0.022,
+                                1,
+                                0.044,
+                                0.607
+                            ]
+                        },
+                        {
+                            "time": 0.0667,
+                            "x": 0.607,
+                            "y": 0.607,
+                            "curve": [
+                                0.233,
+                                0.894,
+                                0.336,
+                                1.009,
+                                0.233,
+                                0.894,
+                                0.336,
+                                1.009
+                            ]
+                        },
+                        {
+                            "time": 0.6667,
+                            "x": 1.06,
+                            "y": 1.06,
+                            "curve": [
+                                0.844,
+                                1.06,
+                                1.022,
+                                1,
+                                0.844,
+                                1.06,
+                                1.022,
+                                1
+                            ]
+                        },
+                        {
+                            "time": 1.2
+                        }
+                    ]
+                },
+                "diamond_base": {
+                    "rotate": [
+                        {
+                            "curve": [
+                                0.048,
+                                0,
+                                0.119,
+                                -1.01
+                            ]
+                        },
+                        {
+                            "time": 0.1667,
+                            "value": -1.01,
+                            "curve": [
+                                0.353,
+                                3.17,
+                                0.456,
+                                3.99
+                            ]
+                        },
+                        {
+                            "time": 0.8,
+                            "value": 5.14,
+                            "curve": [
+                                1.04,
+                                3.89,
+                                1.112,
+                                2.43
+                            ]
+                        },
+                        {
+                            "time": 1.2
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "x": -2316,
+                            "y": -852
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "curve": [
+                                0.022,
+                                1,
+                                0.044,
+                                0.909,
+                                0.022,
+                                1,
+                                0.044,
+                                0.909
+                            ]
+                        },
+                        {
+                            "time": 0.0667,
+                            "x": 0.909,
+                            "y": 0.909,
+                            "curve": [
+                                0.233,
+                                1.052,
+                                0.326,
+                                1.229,
+                                0.233,
+                                1.052,
+                                0.326,
+                                1.229
+                            ]
+                        },
+                        {
+                            "time": 0.6333,
+                            "x": 1.268,
+                            "y": 1.268,
+                            "curve": [
+                                0.979,
+                                1.25,
+                                1.086,
+                                1.075,
+                                0.979,
+                                1.25,
+                                1.086,
+                                1.075
+                            ]
+                        },
+                        {
+                            "time": 1.2
+                        }
+                    ]
+                },
+                "diamond_glow": {
+                    "scale": [
+                        {
+                            "curve": [
+                                0.022,
+                                1,
+                                0.044,
+                                0.588,
+                                0.022,
+                                1,
+                                0.044,
+                                0.588
+                            ]
+                        },
+                        {
+                            "time": 0.0667,
+                            "x": 0.588,
+                            "y": 0.588,
+                            "curve": [
+                                0.187,
+                                0.952,
+                                0.228,
+                                1.009,
+                                0.187,
+                                0.952,
+                                0.228,
+                                1.009
+                            ]
+                        },
+                        {
+                            "time": 0.4,
+                            "x": 1.065,
+                            "y": 1.065,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.6333,
+                            "x": 1.065,
+                            "y": 1.065,
+                            "curve": [
+                                0.955,
+                                1.043,
+                                1.067,
+                                1.01,
+                                0.955,
+                                1.043,
+                                1.067,
+                                1.01
+                            ]
+                        },
+                        {
+                            "time": 1.2,
+                            "x": 0.954,
+                            "y": 0.954
+                        }
+                    ]
+                },
+                "heart_base": {
+                    "rotate": [
+                        {
+                            "curve": [
+                                0.05,
+                                -0.44,
+                                0.116,
+                                -2.49
+                            ]
+                        },
+                        {
+                            "time": 0.1667,
+                            "value": -2.49,
+                            "curve": [
+                                0.324,
+                                1.33,
+                                0.412,
+                                5.6
+                            ]
+                        },
+                        {
+                            "time": 0.7667,
+                            "value": 6.19,
+                            "curve": [
+                                1.038,
+                                6.14,
+                                1.094,
+                                1.71
+                            ]
+                        },
+                        {
+                            "time": 1.2
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "x": -1015.79,
+                            "y": -826.8
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "curve": [
+                                0.023,
+                                1,
+                                0.043,
+                                0.954,
+                                0.023,
+                                1,
+                                0.043,
+                                0.954
+                            ]
+                        },
+                        {
+                            "time": 0.0667,
+                            "x": 0.954,
+                            "y": 0.954,
+                            "curve": [
+                                0.235,
+                                1.116,
+                                0.334,
+                                1.222,
+                                0.235,
+                                1.116,
+                                0.334,
+                                1.222
+                            ]
+                        },
+                        {
+                            "time": 0.6333,
+                            "x": 1.273,
+                            "y": 1.273,
+                            "curve": [
+                                1.003,
+                                1.243,
+                                1.066,
+                                1.105,
+                                1.003,
+                                1.243,
+                                1.066,
+                                1.105
+                            ]
+                        },
+                        {
+                            "time": 1.2
+                        }
+                    ]
+                },
+                "heart_glow": {
+                    "scale": [
+                        {
+                            "curve": [
+                                0.024,
+                                1,
+                                0.043,
+                                0.092,
+                                0.024,
+                                1,
+                                0.043,
+                                0.092
+                            ]
+                        },
+                        {
+                            "time": 0.0667,
+                            "x": 0.092,
+                            "y": 0.092,
+                            "curve": [
+                                0.196,
+                                1.022,
+                                0.26,
+                                1.053,
+                                0.196,
+                                1.022,
+                                0.26,
+                                1.053
+                            ]
+                        },
+                        {
+                            "time": 0.4,
+                            "x": 1.058,
+                            "y": 1.058,
+                            "curve": "stepped"
+                        },
+                        {
+                            "time": 0.8333,
+                            "x": 1.058,
+                            "y": 1.058,
+                            "curve": [
+                                1.024,
+                                1.05,
+                                1.101,
+                                1.019,
+                                1.024,
+                                1.05,
+                                1.101,
+                                1.019
+                            ]
+                        },
+                        {
+                            "time": 1.2
+                        }
+                    ]
+                },
+                "spade_glow": {
+                    "scale": [
+                        {
+                            "curve": [
+                                0.022,
+                                1,
+                                0.044,
+                                0.959,
+                                0.022,
+                                1,
+                                0.044,
+                                0.959
+                            ]
+                        },
+                        {
+                            "time": 0.0667,
+                            "x": 0.959,
+                            "y": 0.959,
+                            "curve": [
+                                0.212,
+                                1.01,
+                                0.334,
+                                1.026,
+                                0.212,
+                                1.01,
+                                0.334,
+                                1.026
+                            ]
+                        },
+                        {
+                            "time": 0.6333,
+                            "x": 1.043,
+                            "y": 1.043
+                        }
+                    ]
+                },
+                "spade": {
+                    "rotate": [
+                        {
+                            "curve": [
+                                0.055,
+                                0,
+                                0.145,
+                                1.72
+                            ]
+                        },
+                        {
+                            "time": 0.2,
+                            "value": 1.72,
+                            "curve": [
+                                0.389,
+                                1.72,
+                                0.578,
+                                -3.42
+                            ]
+                        },
+                        {
+                            "time": 0.7667,
+                            "value": -3.42,
+                            "curve": [
+                                0.93,
+                                -3.42,
+                                1.037,
+                                0
+                            ]
+                        },
+                        {
+                            "time": 1.2
+                        }
+                    ],
+                    "translate": [
+                        {
+                            "x": -5028,
+                            "y": -732
+                        }
+                    ],
+                    "scale": [
+                        {
+                            "curve": [
+                                0.022,
+                                1,
+                                0.044,
+                                0.865,
+                                0.022,
+                                1,
+                                0.044,
+                                0.865
+                            ]
+                        },
+                        {
+                            "time": 0.0667,
+                            "x": 0.865,
+                            "y": 0.865,
+                            "curve": [
+                                0.209,
+                                1.084,
+                                0.339,
+                                1.184,
+                                0.209,
+                                1.084,
+                                0.339,
+                                1.184
+                            ]
+                        },
+                        {
+                            "time": 0.6333,
+                            "x": 1.254,
+                            "y": 1.254,
+                            "curve": [
+                                0.974,
+                                1.197,
+                                1.07,
+                                1.131,
+                                0.974,
+                                1.197,
+                                1.07,
+                                1.131
+                            ]
+                        },
+                        {
+                            "time": 1.2
+                        }
+                    ]
+                }
+            }
+        }
+    }
+}

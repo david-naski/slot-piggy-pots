@@ -1,20 +1,28 @@
 /**
- * main — Pixi bootstrap and the single layout owner.
+ * main — Pixi bootstrap, the single layout owner, and the scene sequence:
+ *
+ *   loading bundle → LoadingScene (game bundle + audio drive its bar)
+ *                  → IntroScene   (tap = the gesture that unlocks audio)
+ *                  → GameScene    (the flow state machine takes over)
  *
  * The canvas fills #game-stage; a ResizeObserver turns its size into the
- * logical Layout (stage centred, scaled by height) and broadcasts it. Then:
- * loading assets → intro screen → game assets + audio → tap → Game.
+ * logical Layout (stage centred, scaled by height) and broadcasts it.
  */
 import * as PIXI from "pixi.js";
-import { loadGameAssets, loadLoadingAssets } from "./assets/assets";
+import { configureKit } from "@naskistudios/slot-kit";
+import { FONTS, loadGameAssets, loadLoadingAssets, tex } from "./assets/assets";
 import { audio } from "./audio/AudioManager";
 import { GAME_SOUNDS, LOADING_SOUNDS, SFX } from "./audio/sounds";
-import { MAX_WIN_MULTIPLIER } from "./features/stages";
-import IntroView from "./scenes/IntroView";
-import { computeLayout, onLayout, pushLayout } from "./util/Layout";
-import Game from "./Game";
+import { MAX_WIN_MULTIPLIER } from "./features/game";
+import { computeLayout, pushLayout } from "./util/Layout";
+import { showScene } from "./scenes/Scene";
+import LoadingScene from "./scenes/LoadingScene";
+import IntroScene from "./scenes/IntroScene";
+import GameScene from "./scenes/GameScene";
 
 async function boot(): Promise<void> {
+  // the shared kit draws its control bar with this game's fonts, UI sheet and sounds
+  configureKit({ fonts: FONTS, tex, sfx: { buttonClick: SFX.buttonClick }, audioBase: `${import.meta.env.BASE_URL}assets/audio/` });
   const stageEl = document.getElementById("game-stage")!;
   const app = new PIXI.Application();
   await app.init({
@@ -40,16 +48,14 @@ async function boot(): Promise<void> {
   new ResizeObserver(push).observe(stageEl);
   push();
 
-  // ── Phase 1: the loading screen's own art ─────────────────────────────────
+  // ── Loading: its own small bundle first, then everything else behind the bar ──
   await Promise.all([loadLoadingAssets(), audio.load(LOADING_SOUNDS)]);
-  const intro = new IntroView(MAX_WIN_MULTIPLIER);
-  app.stage.addChild(intro);
-  const stopIntroLayout = onLayout((l) => intro.layout(l));
+  const loading = new LoadingScene();
+  const closeLoading = showScene(app.stage, loading);
 
-  // ── Phase 2: everything else, driving the bar (assets 75%, audio 25%) ─────
   let assetP = 0;
   let audioP = 0;
-  const progress = (): void => intro.setProgress(assetP * 0.75 + audioP * 0.25);
+  const progress = (): void => loading.setProgress(assetP * 0.75 + audioP * 0.25);
   await Promise.all([
     loadGameAssets((p) => {
       assetP = p;
@@ -60,16 +66,20 @@ async function boot(): Promise<void> {
       progress();
     }),
   ]);
-  intro.setProgress(1);
-  intro.showContinue();
+  loading.setProgress(1);
+  closeLoading();
+
+  // ── Intro ─────────────────────────────────────────────────────────────────
+  const intro = new IntroScene(MAX_WIN_MULTIPLIER);
+  const closeIntro = showScene(app.stage, intro);
   await intro.whenContinued(); // the user gesture that unlocks WebAudio
   audio.play(SFX.startGame);
+  closeIntro();
 
-  stopIntroLayout();
-  app.stage.removeChild(intro);
-  intro.destroy({ children: true });
-
-  new Game(app).start();
+  // ── Game ──────────────────────────────────────────────────────────────────
+  const game = new GameScene(app);
+  showScene(app.stage, game);
+  game.start();
 }
 
 void boot();

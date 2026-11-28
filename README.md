@@ -1,10 +1,14 @@
-# Gannicus slot client
+# 3 Piggy Pots
+
+5x4, 40-line video slot client (Pixi v8 + gsap + Spine + TypeScript): coin collect, three
+hold & spin bonuses, Golden Bet and Bonus Buy. Server-authoritative against the engine in
+`C:\Projects\engine` (`gameId: 3-piggy-pots`).
 
 ```
-npm install
-npm run dev            # http://localhost:5174 — needs the engine: cd C:\Projects\engine && npm run dev
-npm run build          # tsc -b && vite build → dist/
-npm run verify:engine  # live wire-contract check against http://localhost:3000
+cd C:\Projects\engine && npm run dev     # engine on :3000
+npm run dev                                # client on :5174
+npm run verify:engine                      # wire invariants over real rounds
+npm run smoke                              # headless end-to-end run with screenshots
 ```
 
-See `CLAUDE.md` for the architecture, conventions and the engine/art contract notes.
+Architecture, conventions and art notes: see `CLAUDE.md`.
