@@ -1,7 +1,7 @@
 /**
  * main — Pixi bootstrap, the single layout owner, and the scene sequence:
  *
- *   loading bundle → LoadingScene (game bundle + audio drive its bar)
+ *   loading bundle → LoadingScene (game bundle + audio + the engine's /init drive its bar)
  *                  → IntroScene   (tap = the gesture that unlocks audio)
  *                  → GameScene    (the flow state machine takes over)
  *
@@ -9,7 +9,7 @@
  * logical Layout (stage centred, scaled by height) and broadcasts it.
  */
 import * as PIXI from "pixi.js";
-import { configureKit } from "@naskistudios/slot-kit";
+import { configureKit, loadAndConnect } from "@naskistudios/slot-kit";
 import { FONTS, loadGameAssets, loadLoadingAssets, tex } from "./assets/assets";
 import { audio } from "./audio/AudioManager";
 import { GAME_SOUNDS, LOADING_SOUNDS, SFX } from "./audio/sounds";
@@ -19,6 +19,7 @@ import { showScene } from "./scenes/Scene";
 import LoadingScene from "./scenes/LoadingScene";
 import IntroScene from "./scenes/IntroScene";
 import GameScene from "./scenes/GameScene";
+import { Connector } from "./server/Connector";
 
 async function boot(): Promise<void> {
   // the shared kit draws its control bar with this game's fonts, UI sheet and sounds
@@ -48,26 +49,19 @@ async function boot(): Promise<void> {
   new ResizeObserver(push).observe(stageEl);
   push();
 
-  // ── Loading: its own small bundle first, then everything else behind the bar ──
+  // ── Loading + engine connection (slot-kit loadAndConnect): the loading scene's own small
+  // bundle first, then the game bundle, the sounds AND /init behind the bar. The intro only
+  // shows once the game is connected and knows its panel; a failed /init stays on this screen.
   await Promise.all([loadLoadingAssets(), audio.load(LOADING_SOUNDS)]);
-  const loading = new LoadingScene();
-  const closeLoading = showScene(app.stage, loading);
-
-  let assetP = 0;
-  let audioP = 0;
-  const progress = (): void => loading.setProgress(assetP * 0.75 + audioP * 0.25);
-  await Promise.all([
-    loadGameAssets((p) => {
-      assetP = p;
-      progress();
-    }),
-    audio.load(GAME_SOUNDS, (p) => {
-      audioP = p;
-      progress();
-    }),
-  ]);
-  loading.setProgress(1);
-  closeLoading();
+  await loadAndConnect({
+    stage: app.stage,
+    loading: new LoadingScene(),
+    connector: new Connector(),
+    parts: [
+      { weight: 3, load: (p) => loadGameAssets(p) },
+      { weight: 1, load: (p) => audio.load(GAME_SOUNDS, p) },
+    ],
+  });
 
   // ── Intro ─────────────────────────────────────────────────────────────────
   const intro = new IntroScene(MAX_WIN_MULTIPLIER);
