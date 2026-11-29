@@ -1,5 +1,12 @@
 # Changelog
 
+# [1.2.0](https://github.com/david-naski/slot-piggy-pots/compare/v1.1.0...v1.2.0) (2026-11-29)
+
+
+### Features
+
+* audiosprite support in the audio manager (slot-kit 0.4.0) ([7f4777e](https://github.com/david-naski/slot-piggy-pots/commit/7f4777ec6f3d7dcb5c50a76dd5f516d40a401815))
+
 # [1.1.0](https://github.com/david-naski/slot-piggy-pots/compare/v1.0.0...v1.1.0) (2026-11-29)
 
 
