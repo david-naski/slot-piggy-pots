@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/david-naski/slot-piggy-pots/compare/v1.2.0...v1.2.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* update assets ([1f09ec5](https://github.com/david-naski/slot-piggy-pots/commit/1f09ec56743362abc474535e187572898de3bc71))
+
 # [1.2.0](https://github.com/david-naski/slot-piggy-pots/compare/v1.1.0...v1.2.0) (2026-11-29)
 
 

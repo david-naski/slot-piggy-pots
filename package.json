@@ -1,7 +1,7 @@
 {
   "name": "slot-piggy-pots",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "description": "3 Piggy Pots — 5x4 / 40-line video slot client (Pixi v8 + gsap + Spine): coin collect, three hold & spin bonuses, golden bet, bonus buy. Key-based FSM flow, server-authoritative against the naskistudios engine.",
   "scripts": {
