@@ -1,0 +1,55 @@
+name: Release
+
+# Every push and pull request is type-checked and built (the private slot-kit needs the SLOT_KIT_DEPLOY_KEY secret).
+# A push to main is then released by semantic-release from the commit messages
+# (Conventional Commits): fix -> patch, feat -> minor, "feat!" / BREAKING CHANGE -> major.
+# It bumps package.json and CHANGELOG.md, commits, creates the vMAJOR.MINOR.PATCH tag
+# and publishes a GitHub Release. Nobody creates tags by hand.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # @naskistudios/slot-kit lives in a private GitHub repository: npm ci needs its read-only deploy key.
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SLOT_KIT_DEPLOY_KEY }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck --if-present
+      - run: npm run build
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # @naskistudios/slot-kit lives in a private GitHub repository: npm ci needs its read-only deploy key.
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SLOT_KIT_DEPLOY_KEY }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
