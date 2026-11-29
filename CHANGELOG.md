@@ -1,5 +1,12 @@
 # Changelog
 
+# [1.1.0](https://github.com/david-naski/slot-piggy-pots/compare/v1.0.0...v1.1.0) (2026-11-29)
+
+
+### Features
+
+* game title and clock in the top-right corner (slot-kit 0.3.0) ([10214ec](https://github.com/david-naski/slot-piggy-pots/commit/10214ec1af293b5b4cc2338048d20dd933b8d1bc))
+
 # 1.0.0 (2026-11-29)
 
 
