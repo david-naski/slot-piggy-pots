@@ -3,15 +3,14 @@
  * coin carries. Symbols are pooled PER TYPE (`SymbolPool`) so a rig is never
  * rebuilt when a reel cycles symbols.
  *
- * Engine symbol ids → art:
- *   H1 jarl  H2 berserker  H3 shieldmaiden  H4 hammer  H5 axe
- *   L1 heart  L2 diamond  L3 spade  L4 club   W wild shield
- *   QH coin (carries a value)   C chest (collects the coins)
- *   S1 raven / S2 wolf / S3 bull scatter coins (one per bonus)
- * Bonus-board only (never on the wire as panel ids) — each bonus' special
- * symbol is its animal on the board background (`bonus_*` skins):
- *   MULT raven (Column multiplier) · COLLECT_BLUE wolf (Collect coin) ·
- *   COLLECT_GREEN bull (Multy collect symbol).
+ * Engine symbol ids → art (Piggy Casino theme; rig/skin names are the Viking-era ones):
+ *   H1 boss pig tile  H2 limousine  H3 diamond watch  H4 champagne  H5 dice
+ *   L1 heart  L2 diamond  L3 spade  L4 club   W WILD badge
+ *   QH pig-eared gold coin (carries a value)   C piggy bank (collects the coins)
+ *   S1 pink heart coin / S2 blue sapphire coin / S3 green emerald coin (one per bonus)
+ * Bonus-board only (never on the wire as panel ids) — casino chips (`bonus_*` skins):
+ *   MULT pink chip (Column multiplier) · COLLECT_BLUE blue chip (Collect coin) ·
+ *   COLLECT_GREEN green chip (Multy collect symbol).
  *
  * Placement is calibrated, not hand-tuned: every rig is measured once
  * (`spineFit`) and fitted onto the box its static atlas frame occupies in a
@@ -63,7 +62,7 @@ interface SymbolArt {
  * The bonus specials are an animal on a board plaque that fills the cell. Their
  * skins carry glows thousands of units away, so they are placed by the plaque alone.
  */
-const PLAQUE_BOX = { width: 104, height: 106 };
+const PLAQUE_BOX = { width: 100, height: 100 };
 
 /**
  * Every skin of the coins rig is the same disc, so they all take the gold
@@ -83,16 +82,16 @@ const ART: Record<string, SymbolArt> = {
   L3: { rig: "lows", skin: "L3", frame: "symbols-L3" },
   L4: { rig: "lows", skin: "L4", frame: "symbols-L4" },
   [WILD_SYMBOL]: { rig: "wild", frame: "symbols-wild" },
-  [COLLECT_SYMBOL]: { rig: "chest", frame: "symbols-chest", match: "match1" },
+  [COLLECT_SYMBOL]: { rig: "chest", skin: "empty", frame: "symbols-chest", match: "match1" },
   [COIN_SYMBOL]: { rig: "coins", skin: "gold", frame: COIN_FRAME, coin: true },
   // Base-game scatters: the red / blue / green coin skins (raven / wolf / bull).
   S1: { rig: "coins", skin: "red", frame: COIN_FRAME },
   S2: { rig: "coins", skin: "blue", frame: COIN_FRAME },
   S3: { rig: "coins", skin: "green", frame: COIN_FRAME },
-  // Bonus-board specials: the animal on the board background.
-  [COLLECT_BLUE]: { rig: "coins", skin: "bonus_wolf", frame: COIN_FRAME, coin: true, measure: /^base_22$/, box: PLAQUE_BOX, land: "transitionWolf" },
-  [COLLECT_GREEN]: { rig: "coins", skin: "bonus_bull", frame: COIN_FRAME, coin: true, measure: /^bull_22$/, box: PLAQUE_BOX, land: "transitionBull" },
-  [MULT_COIN]: { rig: "coins", skin: "bonus_raven", frame: COIN_FRAME, coin: true, measure: /^base_32$/, box: PLAQUE_BOX },
+  // Bonus-board specials: the casino chips (blue Elvis chip = Collect coin, green Boss chip = Multy collect, pink chip = Column multiplier).
+  [COLLECT_BLUE]: { rig: "coins", skin: "bonus_wolf", frame: COIN_FRAME, coin: true, box: PLAQUE_BOX, land: "transitionWolf" },
+  [COLLECT_GREEN]: { rig: "coins", skin: "bonus_bull", frame: COIN_FRAME, coin: true, box: PLAQUE_BOX, land: "transitionBull" },
+  [MULT_COIN]: { rig: "coins", skin: "bonus_raven", frame: COIN_FRAME, coin: true, box: PLAQUE_BOX },
 };
 /** Unknown ids never crash: render a low symbol and log once. */
 const FALLBACK = "L4";
@@ -127,6 +126,8 @@ export class SymbolView extends PIXI.Container {
   private readonly spine: Spine;
   private readonly matchAnimation: string;
   private readonly landAnimation: string;
+  /** The rig skin this symbol type starts in (restored when pooled). */
+  private readonly skin: string | undefined;
   private valueLabel: PIXI.Text | null = null;
   /** Where the symbol lives when it is not lifted above the dim layer for a win highlight. */
   home: SymbolHome | null = null;
@@ -145,6 +146,7 @@ export class SymbolView extends PIXI.Container {
     this.isCoin = !!art.coin;
     this.matchAnimation = art.match ?? "match";
     this.landAnimation = art.land ?? "impact";
+    this.skin = art.skin;
 
     this.spine = createSpine(art.rig);
     if (art.skin) {
@@ -157,7 +159,7 @@ export class SymbolView extends PIXI.Container {
       },
     });
     this.addChild(this.spine);
-    this.idle(false);
+    this.rest();
     this.place(type, art);
 
     if (art.coin) {
@@ -181,7 +183,8 @@ export class SymbolView extends PIXI.Container {
     let fit = fits.get(type);
     if (!fit) {
       this.spine.state.apply(this.spine.skeleton);
-      const measured = measureSpine(this.spine, art.measure);
+      // Every rig draws its art in the `base` slot; glows, flashes and sparkles around it never move the fit.
+      const measured = measureSpine(this.spine, art.measure ?? /^base$/);
       const target = art.box ? { x: -art.box.width / 2, y: -art.box.height / 2, ...art.box } : targetBox(art.frame);
       fit = measured ? fitTo(measured, target) : { scale: 0.05, x: 0, y: 0 };
       fits.set(type, fit);
@@ -203,6 +206,14 @@ export class SymbolView extends PIXI.Container {
     label.scale.set(Math.min(1, (SYMBOL_W * 0.62) / Math.max(1, label.width / label.scale.x)));
   }
 
+  /** Swap the rig's look (e.g. the golden piggy bank → "full" once it has collected its coins). */
+  setSkin(name: string): void {
+    if (!this.spine.skeleton.data.findSkin(name)) return;
+    this.spine.skeleton.setSkinByName(name);
+    this.spine.skeleton.setSlotsToSetupPose();
+    this.spine.state.apply(this.spine.skeleton);
+  }
+
   /** A short pop on the label when its value changes. */
   pulseValue(): void {
     const label = this.valueLabel;
@@ -214,19 +225,20 @@ export class SymbolView extends PIXI.Container {
 
   // ── animation ─────────────────────────────────────────────────────────────
 
-  /** Loop the idle; `randomPhase` keeps a row of identical symbols out of lockstep. */
-  idle(randomPhase = true): void {
-    const anim = this.spine.skeleton.data.findAnimation("idle");
-    if (!anim) return;
-    this.spine.state.setAnimation(0, "idle", true);
-    if (randomPhase) this.spine.state.update(Math.random() * anim.duration);
+  /**
+   * At rest a symbol is still: no idle loop on the reels or the bonus board, only the
+   * land and match animations play (the rigs' `idle` is left unused on purpose).
+   */
+  rest(): void {
+    this.spine.state.clearTracks();
+    this.spine.skeleton.setToSetupPose();
   }
 
   /** The impact as a reel (or a bonus coin) lands. */
   land(): void {
     if (!this.spine.skeleton.data.findAnimation(this.landAnimation)) return;
     this.spine.state.setAnimation(0, this.landAnimation, false);
-    this.spine.state.addAnimation(0, "idle", true, 0);
+    this.spine.state.addEmptyAnimation(0, 0.15, 0);
   }
 
   /** Play the win highlight once; resolves when it completes (capped, shorter when quick). */
@@ -242,13 +254,14 @@ export class SymbolView extends PIXI.Container {
       };
       this.once(`anim:${name}`, finish);
       this.spine.state.setAnimation(0, name, false);
-      this.spine.state.addAnimation(0, "idle", true, 0);
+      this.spine.state.addEmptyAnimation(0, 0.15, 0);
       gsap.delayedCall(quick ? 0.3 : 1.4, finish);
     });
   }
 
   /** Pool reset: a pristine symbol of this type. */
   resetForPool(): void {
+    if (this.skin) this.setSkin(this.skin);
     gsap.killTweensOf(this);
     gsap.killTweensOf(this.scale);
     this.visible = true;
@@ -261,7 +274,7 @@ export class SymbolView extends PIXI.Container {
       gsap.killTweensOf(this.valueLabel.scale);
       this.setValue("");
     }
-    this.idle();
+    this.rest();
   }
 }
 

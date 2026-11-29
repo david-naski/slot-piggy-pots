@@ -27,10 +27,10 @@ import { wait } from "../util/timing";
 const HOLD_S = 1.4;
 const HOLD_SMALL_S = 0.7;
 const COUNT_S = { counter: 1.6, big: 5, mega: 8, epic: 12 };
-/** The rigs are authored at ~6.7x their texture resolution. */
-const RIG_SCALE = 0.15;
+/** The banner rigs are ~900 rig units across. */
+const RIG_SCALE = 0.72;
 /** Amount text size inside a rig, in rig units. */
-const RIG_AMOUNT_SCALE = 4.6;
+const RIG_AMOUNT_SCALE = 1.42;
 
 export type WinTier = "static" | "counter" | "big" | "mega" | "epic";
 
@@ -44,9 +44,9 @@ export function winTierFor(odd: number): WinTier {
 
 /** `amountY`: where the amount sits on the rig's plate, in rig units below its origin. */
 const RIGS: Record<"big" | "mega" | "epic", { rig: SpineKey; sfx: string; end: string; amountY: number }> = {
-  big: { rig: "bigWin", sfx: SFX.winBig, end: SFX.winBigEnd, amountY: 880 },
-  mega: { rig: "megaWin", sfx: SFX.winSuper, end: SFX.winSuperEnd, amountY: 960 },
-  epic: { rig: "epicWin", sfx: SFX.winMega, end: SFX.winMegaEnd, amountY: 960 },
+  big: { rig: "bigWin", sfx: SFX.winBig, end: SFX.winBigEnd, amountY: 565 },
+  mega: { rig: "megaWin", sfx: SFX.winSuper, end: SFX.winSuperEnd, amountY: 565 },
+  epic: { rig: "epicWin", sfx: SFX.winMega, end: SFX.winMegaEnd, amountY: 540 },
 };
 
 export default class WinPresenter extends PIXI.Container {
@@ -75,8 +75,8 @@ export default class WinPresenter extends PIXI.Container {
   }
 
   layout(l: Layout): void {
-    this.rigLayer.scale.set(l.portrait ? RIG_SCALE * 1.15 : RIG_SCALE);
-    this.rigLayer.y = l.portrait ? -60 : 40;
+    this.rigLayer.scale.set(l.portrait ? RIG_SCALE * 1.1 : RIG_SCALE);
+    this.rigLayer.y = l.portrait ? -120 : -60;
     this.plainAmount.y = l.portrait ? -330 : -60;
   }
 
@@ -113,7 +113,7 @@ export default class WinPresenter extends PIXI.Container {
     if (tier === "static" || tier === "counter") {
       this.active = this.plainAmount;
       this.plainAmount.visible = true;
-      this.plainAmount.style.fontSize = tier === "static" ? 26 : 34;
+      this.plainAmount.style.fontSize = tier === "static" ? 39 : 51;
       if (tier === "static") {
         this.handles.push(audio.play(SFX.winSmall));
         this.plainAmount.text = fmtPlain(prize);

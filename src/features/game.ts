@@ -36,7 +36,7 @@ export interface BonusMeta {
   name: string;
   /** Engine `scatterSymbols[type]`. */
   scatter: string;
-  /** The animal on this bonus' scatter coin / pot. */
+  /** Legacy art key of this bonus (raven = pink showgirl, wolf = blue Elvis, bull = green boss). */
   animal: "raven" | "wolf" | "bull";
   /** Trail / tint colour of this bonus' art. */
   color: "red" | "blue" | "green";
@@ -52,7 +52,7 @@ export const BONUS: Record<BonusType, BonusMeta> = {
     scatter: "S1",
     animal: "raven",
     color: "red",
-    tint: 0xff5a3c,
+    tint: 0xff5ab4,
     blurb: "Fill a column and its collector banks all four coins, freeing the cells.\nMultiplier symbols boost every coin on their column.",
   },
   2: {
@@ -75,14 +75,14 @@ export const BONUS: Record<BonusType, BonusMeta> = {
   },
 };
 
-/** Left to right on screen (pots above the reels, intro cards): the red Column pot sits in the middle. */
+/** Left to right on screen (the pig hosts above the reels, intro cards): Elvis (Collect) · the showgirl (Column) · the boss (Multy). */
 export const POT_ORDER: readonly BonusType[] = [2, 1, 3];
 
 /**
- * How many scatters a pot must have swallowed to reach level 2, 3, 4 and 5
+ * How many scatters a pot must have swallowed to reach level 2 and 3
  * (it starts on level 1). Decoration only — see PotsView.
  */
-export const POT_LEVEL_THRESHOLDS: readonly number[] = [5, 10, 20, 30];
+export const POT_LEVEL_THRESHOLDS: readonly number[] = [10, 25];
 export function potLevelFor(scatters: number): number {
   return 1 + POT_LEVEL_THRESHOLDS.filter((t) => scatters >= t).length;
 }

@@ -43,11 +43,19 @@ export const MUSIC = {
 } as const;
 export type MusicKey = (typeof MUSIC)[keyof typeof MUSIC];
 
+/**
+ * The audiosprite (built from art/audio/*.wav by `npm run audio`): its regions load as one file.
+ * Per-key loop / volume on top of the sprite JSON.
+ */
+export const SPRITE_JSON = "audioSprite.json";
+export const SPRITE_SOUNDS: Record<string, { loop?: boolean; volume?: number }> = {
+  [MUSIC.main]: { loop: true, volume: 0.6 },
+};
+
 /** Loaded before the intro screen (plays on "tap to continue"). */
 export const LOADING_SOUNDS: SoundDef[] = [{ key: SFX.startGame, file: "startGame.m4a" }];
 
 export const GAME_SOUNDS: SoundDef[] = [
-  { key: MUSIC.main, file: "musicMain.m4a", loop: true, volume: 0.6 },
   { key: MUSIC.bonus, file: "musicBonus.m4a", loop: true, volume: 0.6 },
   { key: SFX.buttonClick, file: "buttonClick.m4a" },
   { key: SFX.reelSpinLoop, file: "reelSpinLoop.m4a", loop: true },

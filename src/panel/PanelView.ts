@@ -24,10 +24,12 @@ import { createPaylinePool, type PaylineView } from "./PaylineView";
 export const PANEL_W = SYMBOL_W * REELS;
 export const PANEL_H = SYMBOL_H * ROWS;
 /** Where the reel-window centre sits inside the `panelFront` frame (art pixels from its centre). */
-const FRONT_OFFSET = { x: -19, y: -44 };
+const FRONT_OFFSET = { x: 0, y: 48 };
 const SPIN_STAGGER_S = 0.04;
 const STOP_INTERVAL_S = 0.28;
 const WIN_LOOP_GAP_S = 0.8;
+/** Pause between the end of the round's win presentation and the first line of the win loop. */
+const WIN_LOOP_DELAY_S = 1;
 
 export interface CoinLabel extends Coordinate {
   text: string;
@@ -280,7 +282,9 @@ export default class PanelView extends PIXI.Container {
       loop.index = (loop.index + 1) % loop.wins.length;
       loop.timer = gsap.delayedCall(WIN_LOOP_GAP_S, () => void step());
     };
-    void step();
+    // The first line shows WIN_LOOP_DELAY_S after the round's win presentation ended; the timer lives on
+    // the loop, so a new spin (beginSpin → stopWinLoop) cancels a loop that has not started yet.
+    loop.timer = gsap.delayedCall(WIN_LOOP_DELAY_S, () => void step());
   }
 
   stopWinLoop(): void {

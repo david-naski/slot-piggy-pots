@@ -12,7 +12,7 @@ import * as PIXI from "pixi.js";
 import { configureKit, loadAndConnect } from "@naskistudios/slot-kit";
 import { FONTS, loadGameAssets, loadLoadingAssets, tex } from "./assets/assets";
 import { audio } from "./audio/AudioManager";
-import { GAME_SOUNDS, LOADING_SOUNDS, SFX } from "./audio/sounds";
+import { GAME_SOUNDS, LOADING_SOUNDS, SFX, SPRITE_JSON, SPRITE_SOUNDS } from "./audio/sounds";
 import { MAX_WIN_MULTIPLIER } from "./features/game";
 import { computeLayout, pushLayout } from "./util/Layout";
 import { showScene } from "./scenes/Scene";
@@ -59,7 +59,8 @@ async function boot(): Promise<void> {
     connector: new Connector(),
     parts: [
       { weight: 3, load: (p) => loadGameAssets(p) },
-      { weight: 1, load: (p) => audio.load(GAME_SOUNDS, p) },
+      // The single sounds plus the audiosprite's regions (the main music), one progress bar.
+      { weight: 1, load: async (p) => audio.load([...GAME_SOUNDS, ...(await audio.loadSprite(SPRITE_JSON, SPRITE_SOUNDS))], p) },
     ],
   });
 

@@ -31,6 +31,9 @@ export default class StateWin extends RoundState {
   }
 
   protected override cleanup(): void {
-    this.ctx.panel.clearSpotlight();
+    const ctx = this.ctx;
+    ctx.panel.clearSpotlight();
+    // The win presentation is over: the coins collected into the piggy bank show their values again.
+    for (const label of ctx.lastLabels) ctx.panel.symbolAt(label)?.setValue(label.text);
   }
 }

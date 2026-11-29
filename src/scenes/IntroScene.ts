@@ -90,7 +90,7 @@ export default class IntroScene implements Scene {
     const t = this.background.texture;
     this.background.scale.set(Math.max((l.halfWidth * 2) / t.width, (l.halfHeight * 2) / t.height));
     if (l.portrait) {
-      this.logo.scale.set(0.105);
+      this.logo.scale.set(0.6);
       this.logo.position.set(0, -620);
       this.cards.forEach((card, i) => {
         card.scale.set(1.05);
@@ -101,7 +101,7 @@ export default class IntroScene implements Scene {
       this.tap.scale.set(1.2);
       this.tap.position.set(0, 840);
     } else {
-      this.logo.scale.set(0.075);
+      this.logo.scale.set(0.36);
       this.logo.position.set(0, -330);
       this.cards.forEach((card, i) => {
         card.scale.set(1);

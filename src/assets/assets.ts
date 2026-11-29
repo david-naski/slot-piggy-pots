@@ -1,8 +1,8 @@
 /**
  * Asset manifest + loading. Everything goes through Pixi `Assets` with the
  * standard loaders (spritesheet JSON, Spine .json/.atlas via spine-pixi-v8,
- * BMFont .xml, web fonts). The art itself is imported from the art drop by
- * `scripts/import-assets.py`.
+ * BMFont .xml, web fonts). The art is the Piggy Casino theme: Scenario sheets
+ * cut into layers and rigged in Spine by `art/rigs.py` (see art/README.md).
  *
  * Two phases: `loadLoadingAssets()` (what the loading scene draws) and
  * `loadGameAssets(progress)` (everything else, driving the loading bar).
@@ -75,7 +75,8 @@ export async function loadLoadingAssets(): Promise<void> {
     jpg("loadingBar"),
     { alias: SHEETS.main, src: `${BASE}atlas/main.json` },
     { alias: FONTS.ui, src: `${BASE}fonts/Roboto_Condensed-Regular.ttf`, data: { family: FONTS.ui } },
-    { alias: FONTS.text, src: `${BASE}fonts/GermaniaOne-Regular.ttf`, data: { family: FONTS.text } },
+    // Lilita One (Google Fonts, OFL): the rounded casino display face of titles and coin values.
+    { alias: FONTS.text, src: `${BASE}fonts/LilitaOne-Regular.ttf`, data: { family: FONTS.text } },
   ]);
   await Assets.loadBundle("loading");
   loadingLoaded = true;

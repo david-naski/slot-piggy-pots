@@ -11,6 +11,8 @@
  *                                     BonusIntro ─► BonusSpin ⟲ ─► BonusOutro ─► Idle ◄┘
  */
 import * as PIXI from "pixi.js";
+import type { Spine } from "@esotericsoftware/spine-pixi-v8";
+import { createSpine } from "../assets/assets";
 import { Connector } from "../server/Connector";
 import { audio } from "../audio/AudioManager";
 import type { Layout } from "../util/Layout";
@@ -43,6 +45,14 @@ import StateBonusSpin from "../game/states/StateBonusSpin";
 import StateBonusOutro from "../game/states/StateBonusOutro";
 import type { Scene } from "./Scene";
 
+/** Landscape reel window, stage y (1080-tall stage): room above for the pigs, the control bar below. */
+const WINDOW_TOP = -272;
+const WINDOW_BOTTOM = 436;
+
+/** The "3 PIGGY HALL" logo rig's art size, in rig units. */
+const LOGO_W = 1400;
+const LOGO_H = 875;
+
 export default class GameScene implements Scene {
   readonly view = new PIXI.Container();
   private readonly ctx: GameContext;
@@ -50,6 +60,8 @@ export default class GameScene implements Scene {
   private readonly infoPopup = new InfoPopup();
   private readonly replayBanner = new ReplayBanner();
   private rulesImages: Record<string, string> | null = null;
+  /** The PIGGY CASINO logo above the jackpot column (landscape only). */
+  private readonly logo: Spine;
 
   constructor(private readonly app: PIXI.Application) {
     const params = new URLSearchParams(window.location.search);
@@ -66,7 +78,20 @@ export default class GameScene implements Scene {
     const bonusIntro = new BonusIntroView();
     const totalWin = new TotalWinView();
     const ui = new UIView({ cheatsEnabled });
-    this.view.addChild(background, panel, jackpots, board, pots, fx, winPresenter, bonusIntro, totalWin, ui);
+    this.logo = createSpine("logo");
+    this.logo.state.setAnimation(0, "idle_logo1", false);
+    this.logo.state.addAnimation(0, "idle_logo2", false, 0);
+    // Alternate the plain float and the shine sweep forever.
+    this.logo.state.addListener({
+      complete: (entry) => {
+        if (entry.animation?.name === "idle_logo2") {
+          this.logo.state.addAnimation(0, "idle_logo1", false, 0);
+          this.logo.state.addAnimation(0, "idle_logo2", false, 0);
+        }
+      },
+    });
+    // The pig collectors stand BEHIND the panel: their podiums tuck in behind the top of the reel frame.
+    this.view.addChild(background, this.logo, pots, panel, jackpots, board, fx, winPresenter, bonusIntro, totalWin, ui);
 
     const fsm = this.fsm;
     const ctx = (this.ctx = new GameContext({
@@ -117,6 +142,11 @@ export default class GameScene implements Scene {
   layout(l: Layout): void {
     const { background, panel, board, pots, jackpots, winPresenter, bonusIntro, totalWin, ui } = this.ctx;
     background.layout(l);
+    // Logo: over the jackpot column in landscape; portrait has no room beside the reels.
+    this.logo.visible = !l.portrait;
+    const logoScale = Math.min(0.205, (l.halfWidth - 680) / LOGO_W);
+    this.logo.scale.set(logoScale);
+    this.logo.position.set(-(l.halfWidth - 30 - (LOGO_W * logoScale) / 2), -l.halfHeight + 20 + (LOGO_H * logoScale) / 2);
     if (l.portrait) {
       // As large as the width allows: the reel window fills it, pillars and roof run off the sides.
       const s = Math.min(2.07, (l.halfWidth * 2) / 600);
@@ -125,11 +155,14 @@ export default class GameScene implements Scene {
       board.scale.set(Math.min(1.25, (l.halfWidth * 2) / 860));
       board.position.set(0, 0);
     } else {
-      // The reel window fills the height between the pots and the control bar; the roof runs off the top.
-      panel.scale.set(1.395);
-      panel.position.set(0, 122);
-      board.scale.set(1.05);
-      board.position.set(0, 95);
+      // As large as the height allows: the reel window runs from under the pigs (WINDOW_TOP) down to the
+      // control bar (WINDOW_BOTTOM); the frame's base runs on behind the bar.
+      const s = (WINDOW_BOTTOM - WINDOW_TOP) / PANEL_H;
+      panel.scale.set(s);
+      panel.position.set(0, (WINDOW_TOP + WINDOW_BOTTOM) / 2);
+      // The bonus board: title on top, heads + state line on the frame base under the grid.
+      board.scale.set(1.42);
+      board.position.set(0, 4);
     }
     board.layout(l);
     pots.layout(l, panel.y - (PANEL_H / 2) * panel.scale.y);

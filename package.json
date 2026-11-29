@@ -12,6 +12,7 @@
     "typecheck": "tsc -b",
     "verify:engine": "node scripts/verify-engine.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "audio": "node scripts/build-audio.mjs",
     "deploy": "npm run build && npx firebase-tools deploy --only hosting"
   },
   "dependencies": {

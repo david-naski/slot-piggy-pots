@@ -6,3 +6,8 @@ smoke-shots/
 .firebase/
 firebase-debug.log
 _obsolete/
+
+# headless preview build (scripts/preview)
+.preview/
+art/__pycache__/
+art/raw/

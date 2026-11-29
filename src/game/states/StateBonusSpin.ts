@@ -24,7 +24,7 @@ import type { State } from "../StateMachine";
 import { S } from "../StateMachine";
 import type GameContext from "../GameContext";
 import { GameState, baseOf, type BonusData, type SpinResponse } from "../../server/types";
-import { BONUS, isBonusType, multLabel, type BonusType } from "../../features/game";
+import { BONUS, BONUS_RESPINS, isBonusType, multLabel, type BonusType } from "../../features/game";
 import { COLLECT_BLUE, COLLECT_GREEN } from "../../panel/SymbolView";
 import { fmt } from "../../util/format";
 import { wait } from "../../util/timing";
@@ -67,6 +67,9 @@ export default class StateBonusSpin implements State {
 
     let data = (params as { resume?: SpinResponse } | undefined)?.resume;
     if (!data) {
+      // The respin starts: the counter counts it at once (a landing coin puts it back to full).
+      const before = ctx.board.spinsLeft;
+      ctx.board.decrementSpins();
       ctx.board.startRoll();
       try {
         data = await ctx.connector.spin(ctx.bet);
@@ -74,6 +77,7 @@ export default class StateBonusSpin implements State {
         console.error("/spin (bonus respin) failed:", err);
         if (this.exited) return;
         ctx.board.killRoll();
+        ctx.board.setSpinsLeft(before); // the retry counts this respin again
         ctx.showError(`Respin failed — ${(err as Error).message ?? "network error"}\nRetrying…`);
         this.retryTimer = gsap.delayedCall(RETRY_DELAY_S, () => {
           this.retryTimer = null;
@@ -141,12 +145,15 @@ export default class StateBonusSpin implements State {
       );
     }
 
-    // The cells stop one by one; a new coin lands showing the value that was drawn for it…
+    // The cells stop one by one; a new coin lands showing the value that was drawn for it,
+    // and the first one to land resets the respin counter.
+    board.respinReset = BONUS_RESPINS;
     await board.stopRoll(
       step.newCoins.map((c) => ({ reel: c.reel, row: c.row, text: T(c.baseValue ?? c.value) })),
       this.quick,
       type === 1, // Column: the last empty cell of a column is teased
     );
+    board.respinReset = null;
     if (this.exited) return;
 
     // …Multy: then take their column's multiplier.

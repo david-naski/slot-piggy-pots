@@ -40,19 +40,19 @@ export class BonusIntroView extends PIXI.Container {
     super();
     const paper = new PIXI.Sprite(tex("main", "sellupBg"));
     paper.anchor.set(0.5);
-    paper.scale.set(1.9);
+    paper.scale.set(1.75);
     this.title = new PIXI.Sprite(tex("main", "bonusRaven"));
     this.title.anchor.set(0.5);
-    this.title.position.set(0, -330);
+    this.title.position.set(0, -360);
     this.heading = new PIXI.Text({
       text: "",
-      style: { fontFamily: FONTS.text, fontSize: 64, fill: 0x5a2a0a, align: "center" },
+      style: { fontFamily: FONTS.text, fontSize: 64, fill: 0xffd84a, align: "center", stroke: { color: 0x3a0a30, width: 7, join: "round" } },
     });
     this.heading.anchor.set(0.5);
     this.heading.position.set(0, -170);
     this.body = new PIXI.Text({
       text: "",
-      style: { fontFamily: FONTS.text, fontSize: 31, fill: 0x3d2410, align: "center", wordWrap: true, wordWrapWidth: 700, lineHeight: 40 },
+      style: { fontFamily: FONTS.text, fontSize: 31, fill: 0xffffff, align: "center", wordWrap: true, wordWrapWidth: 700, lineHeight: 40, stroke: { color: 0x2a0624, width: 4, join: "round" } },
     });
     this.body.anchor.set(0.5);
     this.body.position.set(0, 10);
@@ -102,11 +102,11 @@ export class BonusIntroView extends PIXI.Container {
   }
 }
 
-/** The rig is authored at ~6.7x its texture resolution. */
-const RIG_SCALE = 0.15;
+/** The TOTAL WIN banner rig is ~930 rig units across. */
+const RIG_SCALE = 0.7;
 const COUNT_S = 2.5;
-/** Where the amount sits under the rig's title, in rig units. */
-const AMOUNT_Y = 1230;
+/** Where the amount sits under the banner, in rig units. */
+const AMOUNT_Y = 470;
 
 export class TotalWinView extends PIXI.Container {
   private readonly dark = darkLayer();
@@ -127,7 +127,7 @@ export class TotalWinView extends PIXI.Container {
 
   layout(l: Layout): void {
     this.rigLayer.scale.set(l.portrait ? RIG_SCALE * 1.15 : RIG_SCALE);
-    this.rigLayer.y = l.portrait ? -60 : 30;
+    this.rigLayer.y = l.portrait ? -120 : -70;
     this.tap.y = l.portrait ? 560 : 440;
   }
 
@@ -136,7 +136,7 @@ export class TotalWinView extends PIXI.Container {
       this.spine = createSpine("totalWin");
       this.amount = new PIXI.BitmapText({ text: "0.00", style: { fontFamily: FONTS.win, fontSize: 30 } });
       this.amount.anchor.set(0.5);
-      this.amount.scale.set(4.4);
+      this.amount.scale.set(1.42);
       // On the glowing plate under the title (rig units).
       this.amount.position.set(0, AMOUNT_Y);
       this.rigLayer.addChild(this.spine, this.amount);

@@ -25,6 +25,11 @@ const SLOW_GROWTH = 1.22;
 const BLANK_TINT = 0x1d1611;
 /** How often a passing face is a gold coin (the rest are blanks). */
 const GOLD_CHANCE = 0.28;
+/** How often a passing face is the bonus's special casino chip instead (a tease; never a result). */
+const CHIP_CHANCE = 0.05;
+
+/** The passing faces' looks: a blank, the gold coin, or the current bonus's chip. */
+type Face = "blank" | "gold" | "chip";
 
 export default class CellRoller extends PIXI.Container {
   private readonly strip = new PIXI.Container();
@@ -59,8 +64,19 @@ export default class CellRoller extends PIXI.Container {
     return this.spinning;
   }
 
-  private paint(face: PIXI.Sprite, gold: boolean): void {
-    face.tint = gold ? 0xffffff : BLANK_TINT;
+  /** The chip frame shown as the 5 % tease (set per bonus by the board). */
+  static chipFrame = "chip-1";
+
+  private paint(face: PIXI.Sprite, look: Face | boolean): void {
+    const kind: Face = look === true ? "gold" : look === false ? "blank" : look;
+    face.texture = tex("main", kind === "chip" ? CellRoller.chipFrame : "symbols-qh");
+    face.tint = kind === "blank" ? BLANK_TINT : 0xffffff;
+  }
+
+  /** A random passing face. */
+  private static randomFace(): Face {
+    const r = Math.random();
+    return r < CHIP_CHANCE ? "chip" : r < CHIP_CHANCE + GOLD_CHANCE ? "gold" : "blank";
   }
 
   /** Start turning (after `delay` seconds), from a blank in the window. */
@@ -69,7 +85,7 @@ export default class CellRoller extends PIXI.Container {
     this.visible = true;
     this.spinning = true;
     this.paint(this.faces[1], false);
-    this.paint(this.faces[0], Math.random() < GOLD_CHANCE);
+    this.paint(this.faces[0], CellRoller.randomFace());
     this.step(START_S, "power2.in", delay);
   }
 
@@ -89,7 +105,7 @@ export default class CellRoller extends PIXI.Container {
     const p = this.pending;
     if (p?.slow?.length) {
       // Slow stop: keep turning, each step longer than the last.
-      this.paint(this.faces[0], Math.random() < GOLD_CHANCE);
+      this.paint(this.faces[0], CellRoller.randomFace());
       this.step(p.slow.shift()!, "none");
       return;
     }
@@ -105,7 +121,7 @@ export default class CellRoller extends PIXI.Container {
       });
       return;
     }
-    this.paint(this.faces[0], Math.random() < GOLD_CHANCE);
+    this.paint(this.faces[0], CellRoller.randomFace());
     this.step(STEP_S, "none");
   }
 

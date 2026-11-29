@@ -27,10 +27,16 @@ const CELL_H = 112;
 const GRID_W = CELL_W * REELS;
 const GRID_H = CELL_H * ROWS;
 /** Where the grid centre sits inside the `panelBonus1` frame (art pixels from its centre). */
-const FRONT_OFFSET = { x: 8, y: 51 };
-const HEAD_Y = -GRID_H / 2 - 92;
+const FRONT_OFFSET = { x: 0, y: 49 };
+/** The column heads (collectors / multipliers) sit on the frame's base BELOW the grid. */
+const HEAD_Y = GRID_H / 2 + 46;
+/** The bonus title (COLUMN / COLLECT / MULTY) sits on the frame's top edge; the state line under the heads. */
+const TITLE_Y = -GRID_H / 2 - 74;
+const INFO_Y = GRID_H / 2 + 98;
 /** The gold coin still drawn at the size the coin symbol has in a cell. */
-const FACE_SCALE = (118 / 367) * SYMBOL_SCALE;
+/** Coins on the bonus board are drawn this much larger than on the reels. */
+const COIN_SCALE = 1.14;
+const FACE_SCALE = (118 / 367) * SYMBOL_SCALE * COIN_SCALE;
 
 /**
  * Respin pacing, in seconds from the moment the cells start turning: the
@@ -43,8 +49,72 @@ const LAST_STOP_S = 3.6;
 const ANTICIPATION_S = 1;
 /** Size of the trail from a column multiplier to its coin. */
 const MULTIPLIER_TRAIL_SCALE = 0.3;
+/** Multy: gap between two coins leaving for the collect symbol (a slam stop sends the rest at once). */
+const COLLECT_INTERVAL_S = 0.18;
 /** A slam stop still lets the cells turn for this long, so the stop is seen. */
 const SLAM_MIN_S = 0.25;
+
+/** A vertical soft light column (white, alpha falling off to the sides and the ends). Tint it. */
+let beamTex: PIXI.Texture | null = null;
+function columnBeamTexture(): PIXI.Texture {
+  if (beamTex) return beamTex;
+  const w = 64;
+  const h = 256;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+  const img = g.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    const ty = Math.min(1, Math.min(y, h - 1 - y) / (h * 0.12));
+    for (let x = 0; x < w; x++) {
+      const tx = 1 - Math.abs((x + 0.5) / w - 0.5) * 2;
+      const a = Math.pow(Math.max(0, tx), 1.6) * ty;
+      const i = (y * w + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+      img.data[i + 3] = Math.round(a * 200);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  beamTex = PIXI.Texture.from(c);
+  return beamTex;
+}
+
+/**
+ * The thin cell grid on the board's well (behind the coins): gold hairlines between the 5x4
+ * cells with a small four-point star at every inner joint, so each coin's cell reads as its own slot.
+ */
+function buildCellGrid(): PIXI.Container {
+  const grid = new PIXI.Container();
+  // Reel dividers: a dark groove with a gold line in it, top to bottom, so the 5 reels read as separate.
+  const reels = new PIXI.Graphics();
+  for (let i = 1; i < REELS; i++) {
+    const x = -GRID_W / 2 + CELL_W * i;
+    reels.moveTo(x, -GRID_H / 2).lineTo(x, GRID_H / 2);
+  }
+  reels.stroke({ color: 0x1a0418, width: 5, alpha: 0.75 });
+  reels.stroke({ color: 0xffd06a, width: 2, alpha: 0.9 });
+  grid.addChild(reels);
+  const lines = new PIXI.Graphics();
+  for (let j = 1; j < ROWS; j++) {
+    const y = -GRID_H / 2 + CELL_H * j;
+    lines.moveTo(-GRID_W / 2 + 4, y).lineTo(GRID_W / 2 - 4, y);
+  }
+  lines.stroke({ color: 0xffc95a, width: 1.5, alpha: 0.45 });
+  const stars = new PIXI.Graphics();
+  for (let i = 1; i < REELS; i++) {
+    for (let j = 1; j < ROWS; j++) {
+      const x = -GRID_W / 2 + CELL_W * i;
+      const y = -GRID_H / 2 + CELL_H * j;
+      const r = 6;
+      const k = 1.6;
+      stars.poly([x, y - r, x + k, y - k, x + r, y, x + k, y + k, x, y + r, x - k, y + k, x - r, y, x - k, y - k]);
+    }
+  }
+  stars.fill({ color: 0xffe08a, alpha: 0.85 });
+  grid.addChild(lines, stars);
+  return grid;
+}
 
 export interface CoinLabel extends Coordinate {
   text: string;
@@ -53,26 +123,84 @@ export interface CoinLabel extends Coordinate {
 /** What sits above each column: nothing (Collect), a collector (Column) or a multiplier (Multy). */
 type HeadMode = "none" | "collector" | "multiplier";
 
+/** Golden piggy bank under each reel of the Column bonus, in board units (its art is drawn on a 367x348 cell canvas). */
+const PIG_SCALE = 0.42;
+/** The pig before its column is collected, relative to PIG_SCALE. */
+const PIG_SMALL = 0.6;
+
 class ColumnHead extends PIXI.Container {
   private readonly plate: PIXI.Sprite;
+  private readonly pig: PIXI.Sprite;
   private readonly text: PIXI.Text;
+  private collector = false;
 
   constructor() {
     super();
     this.plate = new PIXI.Sprite(tex("main", "boardSign"));
     this.plate.anchor.set(0.5);
     this.plate.scale.set(0.64);
+    this.pig = new PIXI.Sprite(tex("main", "pigbank-empty"));
+    this.pig.anchor.set(0.5);
+    this.pig.scale.set(PIG_SCALE);
+    this.pig.visible = false;
     this.text = new PIXI.Text({
       text: "",
       style: { fontFamily: FONTS.text, fontSize: 26, fill: 0xffffff, stroke: { color: 0x1c1208, width: 5, join: "round" } },
     });
     this.text.anchor.set(0.5);
-    this.addChild(this.plate, this.text);
+    this.addChild(this.plate, this.pig, this.text);
+  }
+
+  /** Collector (Column bonus): the golden piggy bank instead of the plate; multiplier: the plate. */
+  setCollector(on: boolean): void {
+    this.collector = on;
+    this.plate.visible = !on;
+    this.pig.visible = on;
+    this.text.y = on ? 34 : 0;
+    gsap.killTweensOf(this.pig.scale);
+    gsap.killTweensOf(this.pig);
+    this.pig.scale.set(on ? PIG_SCALE * PIG_SMALL : PIG_SCALE);
+    this.pig.angle = 0;
+  }
+
+  /** Column collected: the pig swaps to "full of coins", grows with a shake, then its value pops in. */
+  private grow(text: string): void {
+    const pig = this.pig;
+    gsap.killTweensOf(pig.scale);
+    gsap.killTweensOf(pig);
+    this.text.alpha = 0;
+    pig.texture = tex("main", "pigbank-full");
+    const s = PIG_SCALE;
+    gsap.timeline()
+      .to(pig.scale, { x: s * 1.35, y: s * 1.35, duration: 0.28, ease: "back.out(2.5)" })
+      .to(pig, { angle: 8, duration: 0.05, yoyo: true, repeat: 7, ease: "sine.inOut" }, 0.05)
+      .to(pig, { x: 4, duration: 0.04, yoyo: true, repeat: 7, ease: "none" }, 0.05)
+      .to(pig.scale, { x: s, y: s, duration: 0.35, ease: "elastic.out(1, 0.45)" }, 0.45)
+      .set(pig, { angle: 0, x: 0 })
+      .add(() => {
+        this.text.text = text;
+        this.text.scale.set(Math.min(1, 100 / Math.max(1, this.text.width / this.text.scale.x)));
+        const k = this.text.scale.x;
+        this.text.alpha = 1;
+        gsap.fromTo(this.text.scale, { x: k * 0.2, y: k * 0.2 }, { x: k, y: k, duration: 0.35, ease: "back.out(3)" });
+      }, 0.55);
   }
 
   set(text: string, lit: boolean, pulse = false): void {
+    if (this.collector) {
+      // A small empty pig until its column is collected; then (pulse) it grows full of coins and shows the amount.
+      if (lit && pulse) {
+        this.text.style.fill = 0xffffff;
+        this.grow(text);
+        return;
+      }
+      this.pig.texture = tex("main", lit ? "pigbank-full" : "pigbank-empty");
+      this.pig.scale.set(PIG_SCALE * (lit ? 1 : PIG_SMALL));
+      text = lit ? text : "";
+      pulse = false;
+    }
     this.text.text = text;
-    this.text.style.fill = lit ? 0xffd84a : 0xc9d3dd;
+    this.text.style.fill = this.collector ? 0xffffff : lit ? 0xffd84a : 0xc9d3dd;
     this.text.scale.set(Math.min(1, 100 / Math.max(1, this.text.width / this.text.scale.x)));
     if (pulse) {
       gsap.killTweensOf(this.scale);
@@ -85,6 +213,9 @@ export default class BonusBoardView extends PIXI.Container {
   private readonly cellLayer = new PIXI.Container();
   private readonly rollLayer = new PIXI.Container();
   private readonly flyLayer = new PIXI.Container();
+  /** Column bonus: a soft light behind each reel column, flaring when that column is collected. */
+  private readonly columnGlow = new PIXI.Container();
+  private readonly columnGlows: PIXI.Sprite[] = [];
   private readonly pool = new SymbolPool();
   private readonly cells: (SymbolView | null)[][] = Array.from({ length: REELS }, () => new Array<SymbolView | null>(ROWS).fill(null));
   private readonly rollers: CellRoller[][] = [];
@@ -126,27 +257,38 @@ export default class BonusBoardView extends PIXI.Container {
       }
     }
 
+    const beam = columnBeamTexture();
+    for (let reel = 0; reel < REELS; reel++) {
+      const g = new PIXI.Sprite(beam);
+      g.anchor.set(0.5);
+      g.width = CELL_W * 0.98;
+      g.height = GRID_H;
+      g.position.set(this.cellX(reel), 0);
+      g.blendMode = "add";
+      g.tint = 0xff5ab4;
+      g.alpha = 0.3;
+      gsap.to(g, { alpha: 0.55, duration: 1.1 + reel * 0.07, yoyo: true, repeat: -1, ease: "sine.inOut", delay: reel * 0.18 });
+      this.columnGlows.push(g);
+      this.columnGlow.addChild(g);
+    }
+    this.columnGlow.visible = false;
     for (let reel = 0; reel < REELS; reel++) {
       const head = new ColumnHead();
       head.position.set(this.cellX(reel), HEAD_Y);
       this.heads.push(head);
     }
 
-    // Bonus title + one line of state (tier / hint) on the hanging board above the grid.
-    const board = new PIXI.Sprite(tex("main", "vaultBoard"));
-    board.anchor.set(0.5);
-    board.scale.set(0.9);
-    board.position.set(0, HEAD_Y - 150);
+    // Only the bonus title above the grid; the state line (tier / hint) goes under the heads.
     this.title = new PIXI.Sprite(tex("main", "bonusRaven"));
     this.title.anchor.set(0.5);
-    this.title.scale.set(0.42);
-    this.title.position.set(0, board.y - 5);
+    this.title.scale.set(0.62);
+    this.title.position.set(0, TITLE_Y);
     this.info = new PIXI.Text({
       text: "",
       style: { fontFamily: FONTS.text, fontSize: 24, fill: 0xffe9a8, align: "center", stroke: { color: 0x2a1405, width: 4, join: "round" } },
     });
     this.info.anchor.set(0.5);
-    this.info.position.set(0, board.y + 48);
+    this.info.position.set(0, INFO_Y);
 
     // Respins left (coin badge, left) and the running total (right).
     const badge = new PIXI.Sprite(tex("main", "fsCounter"));
@@ -170,23 +312,24 @@ export default class BonusBoardView extends PIXI.Container {
     this.totalLabel.position.set(0, 24);
     this.totalGroup.addChild(totalTitle, this.totalLabel);
 
-    this.addChild(back, this.rollLayer, this.cellLayer, front, board, this.title, this.info, ...this.heads);
+    this.addChild(back, this.rollLayer, this.columnGlow, this.cellLayer, buildCellGrid(), front, this.title, this.info, ...this.heads);
+    this.totalGroup.visible = false;
     this.addChild(this.spinsGroup, this.totalGroup, this.flyLayer);
     this.visible = false;
   }
 
   layout(l: Layout): void {
     if (l.portrait) {
-      // No room beside the grid: flank the title board instead.
-      this.spinsGroup.position.set(-358, HEAD_Y - 165);
-      this.totalGroup.position.set(358, HEAD_Y - 150);
+      // No room beside the grid: flank the title instead.
+      this.spinsGroup.position.set(-358, TITLE_Y - 40);
+      this.totalGroup.position.set(358, TITLE_Y - 20);
       this.spinsGroup.scale.set(0.75);
       this.totalGroup.scale.set(0.72);
     } else {
       this.spinsGroup.scale.set(1);
       this.totalGroup.scale.set(1);
-      this.spinsGroup.position.set(-GRID_W / 2 - 150, -150);
-      this.totalGroup.position.set(GRID_W / 2 + 150, -160);
+      this.spinsGroup.position.set(-GRID_W / 2 - 112, -150);
+      this.totalGroup.position.set(GRID_W / 2 + 112, -160);
     }
   }
 
@@ -207,16 +350,22 @@ export default class BonusBoardView extends PIXI.Container {
 
   /** Empty board for a new bonus. */
   open(type: BonusType, titleFrame: string): void {
+    CellRoller.chipFrame = `chip-${type}`;
     this.killRoll();
     this.clearCells();
     this.headMode = type === 1 ? "collector" : type === 3 ? "multiplier" : "none";
     for (const h of this.heads) {
       h.visible = this.headMode !== "none";
+      h.setCollector(this.headMode === "collector");
       h.set(this.headMode === "collector" ? "—" : "x1", false);
     }
     this.title.texture = tex("main", titleFrame);
     this.info.text = "";
     this.totalLabel.text = "";
+    // Column bonus: the columns themselves glow (they are what pays).
+    this.columnGlow.visible = this.headMode === "collector";
+    // The piggy banks fill the frame base in the Column bonus: no state line there.
+    this.info.visible = this.headMode !== "collector";
     this.visible = true;
   }
 
@@ -232,7 +381,25 @@ export default class BonusBoardView extends PIXI.Container {
     }
   }
 
+  /** Respins the counter shows (what `setSpinsLeft` last put there). */
+  private spinsShown = 0;
+  /**
+   * While a respin is stopping: the value the counter jumps back to when a coin lands (the respins reset);
+   * null = no reset. Set by the flow before `stopRoll`.
+   */
+  respinReset: number | null = null;
+
+  get spinsLeft(): number {
+    return this.spinsShown;
+  }
+
+  /** A respin starts: the counter goes down by one straight away. */
+  decrementSpins(): void {
+    this.setSpinsLeft(Math.max(0, this.spinsShown - 1), true);
+  }
+
   setSpinsLeft(n: number, pulse = false): void {
+    this.spinsShown = n;
     this.spinsLabel.text = String(n);
     if (pulse) {
       gsap.killTweensOf(this.spinsLabel.scale);
@@ -240,6 +407,7 @@ export default class BonusBoardView extends PIXI.Container {
     }
   }
 
+  /** The running total is NOT shown in any bonus (the label stays hidden); kept for the flow's call. */
   setTotal(text: string): void {
     this.totalLabel.text = text;
   }
@@ -253,6 +421,7 @@ export default class BonusBoardView extends PIXI.Container {
     this.removeCoin(c);
     const coin = this.pool.acquire(type);
     coin.position.set(this.cellX(c.reel), this.cellY(c.row));
+    coin.scale.set(COIN_SCALE);
     coin.setValue(text);
     this.cellLayer.addChild(coin);
     this.cells[c.reel][c.row] = coin;
@@ -320,6 +489,19 @@ export default class BonusBoardView extends PIXI.Container {
     for (const w of waiters) w();
   }
 
+  /** Resolves after `seconds`, or at once when a slam stop comes (or has come) in this respin. */
+  private untilSlamOr(seconds: number): Promise<void> {
+    if (this.slammed) return Promise.resolve();
+    return new Promise((resolve) => {
+      const done = (): void => {
+        this.slamWaiters = this.slamWaiters.filter((w) => w !== done);
+        resolve();
+      };
+      this.slamWaiters.push(done);
+      gsap.delayedCall(seconds, done);
+    });
+  }
+
   /** Resolves when the roll has been turning for `seconds`, or at once on a slam. */
   private untilRollTime(seconds: number): Promise<void> {
     const left = this.rollStartedAt + seconds - gsap.ticker.time;
@@ -365,6 +547,8 @@ export default class BonusBoardView extends PIXI.Container {
         if (!coin) return; // a blank stays in the cell
         this.putCoin(coin, COIN_SYMBOL, coin.text).land();
         audio.play(SFX.reelStop);
+        // A coin stopped: the respins are back to full.
+        if (this.respinReset !== null && this.spinsShown !== this.respinReset) this.setSpinsLeft(this.respinReset, true);
       });
 
     // Whether cell `i` of `turning` is the last empty cell of its column: every other
@@ -513,6 +697,8 @@ export default class BonusBoardView extends PIXI.Container {
     audio.play(SFX.collectBonus);
     await Promise.all(coins.map(({ c, view }, i) => this.flyOut(c, view, { x: head.x, y: head.y }, quick, i)));
     head.set(text, true, true);
+    const glow = this.columnGlows[reel];
+    if (glow) gsap.fromTo(glow.scale, { x: glow.scale.x * 1.25 }, { x: glow.scale.x, duration: 0.6, ease: "power2.out" });
   }
 
   /**
@@ -537,7 +723,16 @@ export default class BonusBoardView extends PIXI.Container {
     const to = this.cellGlobal(at);
     const others = this.coinsOn((c) => c.reel !== at.reel || c.row !== at.row);
     audio.play(SFX.collectBonus);
-    await Promise.all(others.map(({ c }) => this.fx.trail(this.cellGlobal(c), to, color, quick)));
+    // One by one (COLLECT_INTERVAL_S apart, the collect symbol bumping at each arrival); a slam stop sends
+    // every coin still waiting at once, at quick speed.
+    const bank = this.cells[at.reel][at.row];
+    const flights: Promise<void>[] = [];
+    for (const { c } of others) {
+      const fast = quick || this.slammed;
+      flights.push(this.fx.trail(this.cellGlobal(c), to, color, fast).then(() => bank?.land()));
+      if (!fast) await this.untilSlamOr(COLLECT_INTERVAL_S);
+    }
+    await Promise.all(flights);
     const coin = this.cells[at.reel][at.row];
     coin?.setValue(at.text);
     coin?.pulseValue();

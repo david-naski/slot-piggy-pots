@@ -1,0 +1,12 @@
+{
+  "src": [
+    "audioSprite.mp3"
+  ],
+  "sprite": {
+    "musicMain": [
+      0,
+      77240,
+      true
+    ]
+  }
+}

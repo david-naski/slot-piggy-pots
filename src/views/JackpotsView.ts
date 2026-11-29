@@ -14,16 +14,17 @@ import type { Layout } from "../util/Layout";
 
 type Key = Jackpot["key"];
 
-/** The rigs are authored at ~6.7x their texture resolution; sizes below are in rig units. */
+/** The marquee rigs: 900 x ~440 rig units of plaque (their glow reaches further); sizes below are in rig units. */
 const RIG: Record<Key, { rig: SpineKey; height: number }> = {
-  grand: { rig: "jpGrand", height: 1500 },
-  major: { rig: "jpMajor", height: 1150 },
-  minor: { rig: "jpMinor", height: 1100 },
-  mini: { rig: "jpMini", height: 1100 },
+  grand: { rig: "jpGrand", height: 440 },
+  major: { rig: "jpMajor", height: 440 },
+  minor: { rig: "jpMinor", height: 440 },
+  mini: { rig: "jpMini", height: 440 },
 };
+const PLAQUE_W = 900;
 const VALUE_FONT_PX = 44;
-const VALUE_SCALE = 5.6;
-const VALUE_MAX_WIDTH = 1500;
+const VALUE_SCALE = 2.6;
+const VALUE_MAX_WIDTH = 620;
 
 class Plaque extends PIXI.Container {
   private readonly spine: Spine;
@@ -35,7 +36,7 @@ class Plaque extends PIXI.Container {
     this.spine.state.setAnimation(0, "idle", true);
     this.amount = new PIXI.Text({
       text: "",
-      style: { fontFamily: FONTS.text, fontSize: VALUE_FONT_PX, fill: 0xfff3c4, stroke: { color: 0x3a1c05, width: 6, join: "round" } },
+      style: { fontFamily: FONTS.text, fontSize: VALUE_FONT_PX, fill: 0xfff3c4, stroke: { color: 0x2a0a2a, width: 6, join: "round" } },
     });
     this.amount.anchor.set(0.5);
     this.amount.scale.set(VALUE_SCALE);
@@ -92,19 +93,19 @@ export default class JackpotsView extends PIXI.Container {
 
   layout(l: Layout): void {
     if (l.portrait) {
-      // A row across the top, largest first.
-      const scale = Math.min(0.106, (l.halfWidth * 2) / 4 / 2500);
-      const step = (l.halfWidth * 2) / 4;
+      // A row across the top, grand first.
+      const step = (l.halfWidth * 2 - 16) / 4;
+      const scale = Math.min(0.3, (step - 8) / PLAQUE_W);
       JACKPOTS.forEach((j, i) => {
         const plaque = this.plaques.get(j.key)!;
         plaque.scale.set(scale);
-        plaque.position.set((i - 1.5) * step, -870);
+        plaque.position.set((i - 1.5) * step, -l.halfHeight + 30 + (RIG[j.key].height * scale) / 2);
       });
     } else {
-      // A column in the gap left of the panel, grand on top.
-      const scale = 0.131;
-      const x = -(l.halfWidth - 185);
-      let y = -470;
+      // A column in the gap left of the panel, grand on top (the reference layout).
+      const scale = Math.min(0.31, (l.halfWidth - 680) / PLAQUE_W);
+      const x = -(l.halfWidth - 30 - (PLAQUE_W * scale) / 2);
+      let y = -l.halfHeight + 230;
       for (const j of JACKPOTS) {
         const plaque = this.plaques.get(j.key)!;
         const h = RIG[j.key].height * scale;
