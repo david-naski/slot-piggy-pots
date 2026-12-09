@@ -154,7 +154,11 @@ Bet) or `"buy:<1-3>"` (Bonus Buy: the player picks the bonus; there is no random
 - Respin counter: `decrementSpins()` when a respin starts (before the request); a coin that stops puts it back to `BONUS_RESPINS` once its `land` animation has played (`board.respinReset`);
   the server's `spinsLeft` is applied after each step. A failed respin restores the count before the retry.
 - Bonus board: thin gold cell grid IN FRONT of the coins with stronger reel dividers; no running TOTAL is shown in any bonus; coins are 14 % larger than on the reels; a spinning cell
-  shows the bonus's casino chip as a 5 % tease (`CHIP_CHANCE` in CellRoller). Column bonus: the artist's piggy bank
+  shows the bonus's casino chip as a 5 % tease (`CHIP_CHANCE` in CellRoller); its passing gold coins carry random values, jackpot skins
+  included (`rollFaceWeights` in features/game: the engine's `qhMultipliers` values + Bonus1 weights mirrored, tilted to higher values by
+  value^0.5; in Collect only values from the current level up). A cell that stops on a coin shows its real value as it slides in.
+  Collect bonus: the coin level strip on the tray (`CollectLevelView`: LEVEL n + pips, the removed low coins crossed out, COINS FROM the lowest
+  coin), from the step's `tier` / `tierRange`. The respin counter sounds only when it resets, not when it counts down. Column bonus: the artist's piggy bank
   under each reel (the empty look until its column is collected, then the full look, drawn at `FULL_SCALE` and `FULL_DROP` lower so it clears the bottom-row coin, grows in with a shake and its amount pops in) and a pink light behind every column.
 - The symbol rigs share one scale and origin (a high tile is 1024 units wide), so `SymbolView` draws them all at
   `RIG_SCALE`; coins and scatters get `COIN_BOOST` on top. A new symbol needs an `ART` entry and nothing else.

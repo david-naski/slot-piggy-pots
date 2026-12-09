@@ -13,3 +13,16 @@
 19:16:56 [vite] (client) page reload src/views/WinPresenter.ts
 19:19:46 [vite] (client) page reload src/views/WinPresenter.ts
 19:23:23 [vite] (client) page reload src/views/WinPresenter.ts
+19:29:37 [vite] (client) page reload src/bonus/BonusBoardView.ts
+19:30:43 [vite] (client) page reload src/features/game.ts
+19:30:43 [vite] (client) page reload src/bonus/BonusBoardView.ts
+19:30:43 [vite] (client) page reload src/game/states/StateBonusSpin.ts
+19:30:43 [vite] (client) page reload src/game/GameContext.ts
+19:30:46 [vite] (client) page reload src/game/GameContext.ts
+19:31:54 [vite] (client) page reload src/bonus/CollectLevelView.ts
+19:31:54 [vite] (client) page reload src/bonus/BonusBoardView.ts
+19:33:20 [vite] (client) page reload src/bonus/CellRoller.ts
+19:33:20 [vite] (client) page reload src/bonus/BonusBoardView.ts
+19:33:36 [vite] (client) page reload src/features/game.ts
+19:33:36 [vite] (client) page reload src/game/GameContext.ts
+19:33:36 [vite] (client) page reload src/game/states/StateBonusSpin.ts

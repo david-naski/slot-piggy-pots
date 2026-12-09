@@ -84,6 +84,7 @@ async function playBonus(page, name) {
   await shot(page, `${name}-intro`);
   await page.keyboard.press("Space");
   await waitState(page, "bonusSpin");
+  if (process.env.SPIN_FRAMES) for (let i = 0; i < 10; i++) { await sleep(500); await shot(page, `${name}-spin${i}`); }
   await sleep(2500);
   await shot(page, `${name}-board`);
   await page.evaluate(() => (window.__game.ctx.turbo = true));

@@ -24,7 +24,7 @@ import type { State } from "../StateMachine";
 import { S } from "../StateMachine";
 import type GameContext from "../GameContext";
 import { GameState, baseOf, type BonusData, type SpinResponse } from "../../server/types";
-import { BONUS, BONUS_RESPINS, isBonusType, multLabel, type BonusType } from "../../features/game";
+import { BONUS, BONUS_RESPINS, COIN_VALUES, isBonusType, multLabel, type BonusType } from "../../features/game";
 import { COLLECT_BLUE, COLLECT_GREEN } from "../../panel/SymbolView";
 import { fmt } from "../../util/format";
 import { wait } from "../../util/timing";
@@ -135,6 +135,11 @@ export default class StateBonusSpin implements State {
     const step = bonus.step;
     const T = (v: number): string => ctx.coinText(v);
 
+    if (type === 2 && step.tier && step.tierRange) {
+      const min = step.tierRange.min;
+      board.setCollectLevel(step.tier, COIN_VALUES.filter((v) => v < min).map(T), T(min), !this.quick);
+      ctx.setRollFaces(min);
+    }
     if (type === 3 && step.columnMultipliers) {
       board.setColumnMultipliers(
         step.columnMultipliers.map(multLabel),

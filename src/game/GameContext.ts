@@ -15,7 +15,7 @@ import type { BaseSubResult, InitResponse, SpinResponse } from "../server/types"
 import { GameState } from "../server/types";
 import type { AudioManager } from "../resources/AudioManager";
 import { MUSIC, SFX } from "../resources/sounds";
-import { BONUS_BUY_COST, GOLDEN_BET_COST, JACKPOTS, MODE_GOLDEN, REELS, ROWS, costOfMode, jackpotOfValue, type BonusType } from "../features/game";
+import { BONUS_BUY_COST, COIN_VALUES, GOLDEN_BET_COST, JACKPOTS, rollFaceWeights, MODE_GOLDEN, REELS, ROWS, costOfMode, jackpotOfValue, type BonusType } from "../features/game";
 import { fmt } from "../util/format";
 import { wait } from "../util/timing";
 import type PanelView from "../panel/PanelView";
@@ -259,6 +259,11 @@ export default class GameContext {
   // ── bonus scenery ─────────────────────────────────────────────────────────
 
   /** Swap the reels for an empty hold & spin board. Idempotent for the same bonus. */
+  /** The values the bonus board's spinning cells show in passing, from `min` up (the Collect level). */
+  setRollFaces(min = 0): void {
+    this.board.setRollFaces(rollFaceWeights(min).map((f) => ({ text: this.coinText(f.value), weight: f.weight })));
+  }
+
   enterBonus(type: BonusType, spinsLeft: number): void {
     if (this.bonusType === type && this.board.visible) return;
     this.bonusType = type;
@@ -267,6 +272,8 @@ export default class GameContext {
     this.panel.visible = false;
     this.pots.visible = false;
     this.board.open(type);
+    if (type === 2) this.board.setCollectLevel(1, [], this.coinText(COIN_VALUES[0]), false);
+    this.setRollFaces();
     this.board.setSpinsLeft(spinsLeft);
     this.background.setBonus(true);
     this.audio.setMusic(MUSIC.bonus);

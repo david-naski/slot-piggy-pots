@@ -39,7 +39,8 @@ export default class CellRoller extends PIXI.Container {
   private tween: gsap.core.Tween | null = null;
   private spinning = false;
   /** `slow`: step durations still to play before the result slides in (a slow stop). */
-  private pending: { coin: boolean; resolve: () => void; slow?: number[]; settle?: number } | null = null;
+  /** `coin`: the result coin's value text, null for a blank. */
+  private pending: { coin: string | null; resolve: () => void; slow?: number[]; settle?: number } | null = null;
 
   constructor(
     private readonly cellH: number,
@@ -68,11 +69,37 @@ export default class CellRoller extends PIXI.Container {
 
   /** The symbol shown as the 5 % tease (set per bonus by the board). */
   static chipSymbol = "S1";
+  /** Value texts a passing gold coin shows, with their weights (set per bonus by the board). */
+  private static coinFaces: { text: string; weight: number }[] = [];
+  private static coinFacesTotal = 0;
 
-  private paint(face: PIXI.Sprite, look: Face | boolean): void {
-    const kind: Face = look === true ? "gold" : look === false ? "blank" : look;
-    face.texture = SymbolView.still(this.renderer, kind === "chip" ? CellRoller.chipSymbol : COIN_SYMBOL);
+  static setCoinFaces(faces: { text: string; weight: number }[], renderer: PIXI.Renderer): void {
+    CellRoller.coinFaces = faces;
+    CellRoller.coinFacesTotal = faces.reduce((sum, f) => sum + f.weight, 0);
+    // Render the stills now, not mid-spin.
+    for (const f of faces) SymbolView.still(renderer, COIN_SYMBOL, f.text);
+  }
+
+  private static randomCoinText(): string {
+    let r = Math.random() * CellRoller.coinFacesTotal;
+    for (const f of CellRoller.coinFaces) if ((r -= f.weight) < 0) return f.text;
+    return "";
+  }
+
+  /** `text`: a gold coin's value (a random one when omitted). */
+  private paint(face: PIXI.Sprite, kind: Face, text?: string): void {
+    face.texture =
+      kind === "chip"
+        ? SymbolView.still(this.renderer, CellRoller.chipSymbol)
+        : kind === "gold"
+          ? SymbolView.still(this.renderer, COIN_SYMBOL, text ?? CellRoller.randomCoinText())
+          : SymbolView.still(this.renderer, COIN_SYMBOL);
     face.tint = kind === "blank" ? BLANK_TINT : 0xffffff;
+  }
+
+  private paintResult(face: PIXI.Sprite, coin: string | null): void {
+    if (coin === null) this.paint(face, "blank");
+    else this.paint(face, "gold", coin);
   }
 
   /** A random passing face. */
@@ -86,7 +113,7 @@ export default class CellRoller extends PIXI.Container {
     this.reset();
     this.visible = true;
     this.spinning = true;
-    this.paint(this.faces[1], false);
+    this.paint(this.faces[1], "blank");
     this.paint(this.faces[0], CellRoller.randomFace());
     this.step(START_S, "power2.in", delay);
   }
@@ -114,7 +141,7 @@ export default class CellRoller extends PIXI.Container {
     if (p) {
       // The result is the incoming face: slide it into the window and settle.
       this.pending = null;
-      this.paint(this.faces[0], p.coin);
+      this.paintResult(this.faces[0], p.coin);
       this.tween = gsap.to(this.strip, {
         y: this.cellH,
         duration: p.settle ?? SETTLE_S,
@@ -127,8 +154,8 @@ export default class CellRoller extends PIXI.Container {
     this.step(STEP_S, "none");
   }
 
-  /** Stop on a coin or a blank; resolves once the face has settled in the window. */
-  stop(coin: boolean): Promise<void> {
+  /** Stop on a coin (its value text) or a blank (null); resolves once the face has settled in the window. */
+  stop(coin: string | null): Promise<void> {
     return new Promise((resolve) => {
       if (!this.spinning) {
         resolve();
@@ -142,7 +169,7 @@ export default class CellRoller extends PIXI.Container {
    * Stop on a coin or a blank after smoothly slowing down for about `seconds`
    * (the tease on a cell that could complete its column). Resolves once settled.
    */
-  stopSlow(coin: boolean, seconds: number): Promise<void> {
+  stopSlow(coin: string | null, seconds: number): Promise<void> {
     return new Promise((resolve) => {
       if (!this.spinning) {
         resolve();
@@ -162,7 +189,7 @@ export default class CellRoller extends PIXI.Container {
   }
 
   /** Slam stop: the result is in the window at once. */
-  stopNow(coin: boolean): void {
+  stopNow(coin: string | null): void {
     if (!this.spinning) return;
     const resolve = this.pending?.resolve;
     this.pending = null;
@@ -170,12 +197,12 @@ export default class CellRoller extends PIXI.Container {
     this.finish(coin, resolve ?? (() => undefined), true);
   }
 
-  private finish(coin: boolean, resolve: () => void, instant = false): void {
+  private finish(coin: string | null, resolve: () => void, instant = false): void {
     this.tween = null;
     this.spinning = false;
     if (instant) {
       this.strip.y = 0;
-      this.paint(this.faces[1], coin);
+      this.paintResult(this.faces[1], coin);
     } else {
       // The settled face sits at index 0, one cell down: make it the centre face.
       const leaving = this.faces.pop()!;
@@ -191,7 +218,7 @@ export default class CellRoller extends PIXI.Container {
   /** The resting look of an empty cell: a blank sitting in the window. */
   showBlank(): void {
     this.reset();
-    this.paint(this.faces[1], false);
+    this.paint(this.faces[1], "blank");
     this.visible = true;
   }
 

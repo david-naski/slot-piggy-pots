@@ -21,6 +21,7 @@ import type { Layout } from "../util/Layout";
 import type FxLayer from "../views/FxLayer";
 import { fitText, pulse, stageGroup, stageSprite, stageText, stageWindowBg, STAGE_UNIT } from "../views/stageSprite";
 import CellRoller from "./CellRoller";
+import CollectLevelView from "./CollectLevelView";
 
 const CELL_W = SYMBOL_W;
 const CELL_H = SYMBOL_H;
@@ -120,6 +121,8 @@ const MULT_DROP = 30;
 
 /** Seconds between two plates of the multiplier wave. */
 const MULT_WAVE_S = 0.09;
+/** The Collect level strip sits this much (panel units) below the Multy plates' place, centred on the tray. */
+const COLLECT_LEVEL_DROP = 10;
 
 /** What sits above each column: nothing (Collect), a collector (Column) or a multiplier (Multy). */
 type HeadMode = "none" | "collector" | "multiplier";
@@ -274,6 +277,7 @@ export default class BonusBoardView extends PIXI.Container {
   private readonly heads: ColumnHead[] = [];
   private readonly tops: Record<BonusType, BonusTop>;
   private readonly multShadow: PIXI.Container;
+  private readonly collectLevel = new CollectLevelView(GRID_W - 40);
   private readonly spinsLabel: PIXI.Text;
   /** Respins badge: right of the frame in landscape, right of the title arch in portrait. */
   private readonly spinsGroup = new PIXI.Container();
@@ -288,7 +292,7 @@ export default class BonusBoardView extends PIXI.Container {
 
   constructor(
     private readonly fx: FxLayer,
-    renderer: PIXI.Renderer,
+    private readonly renderer: PIXI.Renderer,
   ) {
     super();
     this.pool.prewarm(8, [COIN_SYMBOL]);
@@ -342,7 +346,9 @@ export default class BonusBoardView extends PIXI.Container {
 
     for (const t of BONUS_TYPES) this.addChild(this.tops[t].group);
     this.addChild(back, this.rollLayer, this.columnGlow, this.cellLayer, buildCellGrid(), front, this.multShadow, ...this.heads);
-    this.addChild(this.spinsGroup, this.flyLayer);
+    this.collectLevel.y = (STAGE.multipliers.y + MULT_DROP) * STAGE_UNIT + COLLECT_LEVEL_DROP;
+    this.collectLevel.visible = false;
+    this.addChild(this.collectLevel, this.spinsGroup, this.flyLayer);
     this.visible = false;
   }
 
@@ -387,6 +393,7 @@ export default class BonusBoardView extends PIXI.Container {
     }
     for (const t of BONUS_TYPES) this.tops[t].show(t === type);
     this.multShadow.visible = this.headMode === "multiplier";
+    this.collectLevel.visible = type === 2;
     // Column bonus: the columns themselves glow (they are what pays).
     this.columnGlow.visible = this.headMode === "collector";
     this.visible = true;
@@ -426,13 +433,25 @@ export default class BonusBoardView extends PIXI.Container {
 
   setSpinsLeft(n: number, pulse = false): void {
     pulse &&= n !== this.spinsShown;
+    const reset = n > this.spinsShown;
     this.spinsShown = n;
     this.spinsLabel.text = String(n);
     if (pulse) {
-      playSingle(SFX.spinCounter);
+      // Only the reset sounds; the count going down is silent.
+      if (reset) playSingle(SFX.spinCounter);
       gsap.killTweensOf(this.spinsLabel.scale);
       gsap.fromTo(this.spinsLabel.scale, { x: 1.5, y: 1.5 }, { x: 1, y: 1, duration: 0.3, ease: "back.out(2)" });
     }
+  }
+
+  /** The values a spinning cell's passing gold coins show (texts with weights). */
+  setRollFaces(faces: { text: string; weight: number }[]): void {
+    CellRoller.setCoinFaces(faces, this.renderer);
+  }
+
+  /** Collect bonus: the coin level on the tray (see CollectLevelView). */
+  setCollectLevel(level: number, removed: string[], from: string, animate: boolean): void {
+    this.collectLevel.set(level, removed, from, animate);
   }
 
   /** The running total is NOT shown in any bonus (the label stays hidden); kept for the flow's call. */
@@ -600,7 +619,7 @@ export default class BonusBoardView extends PIXI.Container {
       await this.untilRollTime(scheduled + offset);
       if (tease && !this.slammed) {
         const c = turning[i];
-        const isCoin = coinAt.has(`${c.reel},${c.row}`);
+        const isCoin = coinAt.get(`${c.reel},${c.row}`)?.text ?? null;
         const roller = this.rollers[c.reel][c.row];
         const sfx = audio.play(SFX.anticipation);
         const done = roller.stopSlow(isCoin, ANTICIPATION_S);
@@ -616,13 +635,13 @@ export default class BonusBoardView extends PIXI.Container {
       if (this.slammed) {
         await this.untilSlamMin();
         for (const c of turning.slice(i)) {
-          this.rollers[c.reel][c.row].stopNow(coinAt.has(`${c.reel},${c.row}`));
+          this.rollers[c.reel][c.row].stopNow(coinAt.get(`${c.reel},${c.row}`)?.text ?? null);
           settled.push(settle(c, Promise.resolve()));
         }
         break;
       }
       const c = turning[i];
-      settled.push(settle(c, this.rollers[c.reel][c.row].stop(coinAt.has(`${c.reel},${c.row}`))));
+      settled.push(settle(c, this.rollers[c.reel][c.row].stop(coinAt.get(`${c.reel},${c.row}`)?.text ?? null)));
     }
     await Promise.all(settled);
     this.fadeSpinSfx();

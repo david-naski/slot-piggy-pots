@@ -113,6 +113,19 @@ export interface Jackpot {
   /** Colour of the name on a coin — the colour of its plaque. */
   color: number;
 }
+/** Engine `qhMultipliers.values` (bet multiples), mirrored for the Collect level strip: /init does not carry them. */
+export const COIN_VALUES: readonly number[] = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 100, 200, 500];
+
+/** Engine `qhMultipliers.Bonus1` weights (per COIN_VALUES), mirrored for the spinning cells' passing coins only. */
+const COIN_WEIGHTS: readonly number[] = [401184, 396000, 144000, 108000, 36000, 30000, 24000, 18000, 12000, 9600, 6000, 4800, 3600, 2400, 1200, 960, 600, 480, 360, 330, 312, 140, 34];
+/** Passing coins lean towards high values: weight x value^ROLL_VALUE_TILT (jackpot faces ~1 % of gold faces instead of ~0.06 %). */
+const ROLL_VALUE_TILT = 0.5;
+
+/** The coin values a spinning bonus cell shows in passing (never a result), from `min` up. */
+export function rollFaceWeights(min = 0): { value: number; weight: number }[] {
+  return COIN_VALUES.map((value, i) => ({ value, weight: COIN_WEIGHTS[i] * value ** ROLL_VALUE_TILT })).filter((f) => f.value >= min);
+}
+
 export const JACKPOTS: readonly Jackpot[] = [
   { key: "grand", name: "GRAND", multiplier: 500, color: 0xff4d3d },
   { key: "major", name: "MAJOR", multiplier: 200, color: 0xdc86ff },
