@@ -6,7 +6,7 @@
  *
  * `extractRulesImages()` renders the symbol stills from the game's own rigs
  * into data URLs once; the pages are rebuilt on every open so the amounts
- * follow the bet. Styling: `infoStyle.ts`.
+ * follow the bet. Styling: the kit (`sk-` classes) plus the local jackpot / payline / bonus rules.
  */
 import * as PIXI from "pixi.js";
 import { SymbolView } from "../panel/SymbolView";
@@ -29,7 +29,20 @@ import {
 } from "../features/game";
 import type { InitResponse } from "../server/types";
 import { fmt } from "../util/format";
-import { css, h, injectInfoStyle } from "./infoStyle";
+import {
+  FONTS,
+  addInfoStyle,
+  css,
+  h,
+  infoChips,
+  infoImg,
+  infoPage,
+  infoPara,
+  infoTitle,
+  payCard as kitPayCard,
+  rulesList,
+  textCard,
+} from "@naskistudios/slot-kit";
 import { buildBonusCard } from "./BonusCard";
 
 const RULE_SYMBOLS = [...HIGH_SYMBOLS, ...LOW_SYMBOLS, WILD_SYMBOL, COIN_SYMBOL, COLLECT_SYMBOL];
@@ -84,49 +97,44 @@ export interface GameRulesOptions {
   rtpPercent: number;
 }
 
-// ── small builders ────────────────────────────────────────────────────────────
+const LOCAL_CSS = `
+.pp-bonus { display: flex; gap: 1.1em; align-items: center; padding: .9em 1.1em; text-align: left; }
+.pp-bonus > img { height: 9em; width: auto; flex-shrink: 0; margin: 0; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
+.pp-bonus .sk-p { text-align: left; margin: .35em 0 0; max-width: none; }
+.pp-jps { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6em; }
+.pp-jp { border-radius: 16px; padding: .6em .4em .7em; text-align: center; border: 2px solid; display: flex; flex-direction: column; align-items: center; }
+.pp-jp img { margin: 0; filter: drop-shadow(0 4px 6px rgba(0,0,0,.45)); }
+.pp-jp img.pp-jp-coin { height: 8.5em; width: auto; margin: -.8em 0 -.9em; }
+.pp-jp img.pp-jp-name { height: 1.9em; width: auto; max-width: 92%; object-fit: contain; margin-top: -.2em; }
+.pp-jp-value { font-family: "${FONTS.text}", sans-serif; font-size: 1.3em; color: #fff3c4; margin-top: .25em; text-shadow: 0 2px 0 #2a0a2a; }
+.pp-jp-mult { font-size: .8em; color: #cdb6d8; }
+.pp-lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.2em, 1fr)); gap: .5em; }
+.pp-line { padding: .3em; border-radius: 9px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,210,120,.2); }
+.pp-line span { display: block; font-size: .7em; color: #ffd84a; text-align: center; margin-bottom: .15em; font-weight: bold; }
+.pp-cells { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.pp-cells i { aspect-ratio: 1.1; border-radius: 2px; background: rgba(255,255,255,.1); }
+.pp-cells i.on { background: linear-gradient(180deg,#ffa33a,#d8461a); box-shadow: 0 0 4px rgba(255,140,40,.8); }
+.sk-narrow .pp-bonus { flex-direction: column; text-align: center; }
+.sk-narrow .pp-bonus .sk-p { text-align: center; }
+.sk-narrow .pp-bonus > img { height: 8em; }
+.sk-narrow .pp-jps { grid-template-columns: repeat(2, 1fr); }
+`;
 
 function page(): HTMLElement {
-  injectInfoStyle();
-  return h("div", "pp-page");
+  addInfoStyle(LOCAL_CSS);
+  return infoPage();
 }
-const title = (text: string): HTMLElement => h("h3", "pp-h", text);
-/** A paragraph; `**bold**` spans are drawn in gold. */
-function para(text: string, cls = "pp-p"): HTMLElement {
-  const p = h("p", cls);
-  text.split(/(\*\*[^*]+\*\*)/).forEach((part) => {
-    if (part.startsWith("**") && part.endsWith("**")) p.append(h("b", "", part.slice(2, -2)));
-    else if (part) p.append(document.createTextNode(part));
-  });
-  return p;
-}
-function img(src: string | undefined, alt: string): HTMLElement {
-  const i = document.createElement("img");
-  i.src = src ?? "";
-  i.alt = alt;
-  i.draggable = false;
-  return i;
-}
-function chip(label: string, value: string): HTMLElement {
-  const c = h("span", "pp-chip");
-  c.append(document.createTextNode(`${label} `), h("b", "", value));
-  return c;
-}
+const title = infoTitle;
+const para = infoPara;
+const img = infoImg;
 
 /** One symbol with its pays (5 / 4 / 3 of a kind) at the current bet. */
 function payCard(id: string, init: InitResponse, bet: number, images: Record<string, string>): HTMLElement {
   const lineBet = bet / Math.max(1, init.paylines?.length ?? 1);
-  const card = h("div", "pp-card");
-  card.append(img(images[id], id));
-  const pays = h("div", "pp-pays");
   const table = init.paytable[id] ?? [];
-  for (let count = table.length; count >= 1; count--) {
-    const pay = table[count - 1];
-    if (!pay) continue;
-    pays.append(h("span", "pp-n", String(count)), h("span", "pp-v", fmt(pay * lineBet)));
-  }
-  card.append(pays);
-  return card;
+  const pays: [number, string][] = [];
+  for (let count = table.length; count >= 1; count--) if (table[count - 1]) pays.push([count, fmt(table[count - 1] * lineBet)]);
+  return kitPayCard(images[id], id, pays);
 }
 
 // ── Paytable ──────────────────────────────────────────────────────────────────
@@ -136,29 +144,27 @@ export function buildPaytablePage({ init, bet, images }: GameRulesOptions): HTML
   const lines = init.paylines?.length ?? 40;
 
   root.append(title("PAYTABLE"));
-  const chips = h("div", "pp-chips");
-  chips.append(chip("Pays for a bet of", fmt(bet)), chip(`${REELS} reels ·`, `${ROWS} rows`), chip("Paylines", String(lines)));
-  root.append(chips);
+  root.append(infoChips([["Pays for a bet of", fmt(bet)], [`${REELS} reels ·`, `${ROWS} rows`], ["Paylines", String(lines)]]));
 
-  const wild = h("div", "pp-card pp-wide");
+  const wild = h("div", "sk-card sk-wide");
   const wildText = h("div");
   wildText.append(
-    h("div", "pp-t", "WILD"),
+    h("div", "sk-t", "WILD"),
     para("Wild substitutes for every paying symbol."),
   );
-  const wildPays = payCard(WILD_SYMBOL, init, bet, images).querySelector(".pp-pays");
+  const wildPays = payCard(WILD_SYMBOL, init, bet, images).querySelector(".sk-pays");
   if (wildPays) wildText.append(wildPays);
   (wildPays as HTMLElement | null)?.style.setProperty("margin", ".4em 0 0");
   wild.append(img(images[WILD_SYMBOL], WILD_SYMBOL), wildText);
   root.append(wild);
 
   root.append(title("HIGH SYMBOLS"));
-  const high = h("div", "pp-grid");
+  const high = h("div", "sk-grid");
   high.append(...HIGH_SYMBOLS.map((id) => payCard(id, init, bet, images)));
   root.append(high);
 
   root.append(title("LOW SYMBOLS"));
-  const low = h("div", "pp-grid");
+  const low = h("div", "sk-grid");
   low.append(...LOW_SYMBOLS.map((id) => payCard(id, init, bet, images)));
   root.append(low);
 
@@ -172,12 +178,12 @@ export function buildFeaturesPage({ init, bet, images }: GameRulesOptions): HTML
   const root = page();
 
   root.append(title("COIN COLLECT"));
-  const collect = h("div", "pp-card pp-wide");
+  const collect = h("div", "sk-card sk-wide");
   const pics = h("div");
   Object.assign(pics.style, { display: "flex", gap: ".3em", flexShrink: "0" });
   pics.append(img(images[COIN_SYMBOL], COIN_SYMBOL), img(images[COLLECT_SYMBOL], COLLECT_SYMBOL));
   const ct = h("div");
-  ct.append(h("div", "pp-t", "Coins & the Piggy Bank"), para("Coins carry a cash value. A Chest on the last reel collects the value of every coin on the reels."));
+  ct.append(h("div", "sk-t", "Coins & the Piggy Bank"), para("Coins carry a cash value. A Chest on the last reel collects the value of every coin on the reels."));
   collect.append(pics, ct);
   root.append(collect);
 
@@ -207,14 +213,14 @@ export function buildFeaturesPage({ init, bet, images }: GameRulesOptions): HTML
         `The bonus ends when the respins run out or the board is full.`,
     ),
   );
-  const stack = h("div", "pp-stack");
+  const stack = h("div", "sk-stack");
   for (const t of POT_ORDER) {
     const meta = BONUS[t];
-    const card = h("div", "pp-card pp-bonus");
+    const card = h("div", "sk-card pp-bonus");
     card.style.borderColor = `${css(meta.tint)}88`;
     card.style.background = `linear-gradient(90deg, ${css(meta.tint)}2e, rgba(255,255,255,.03) 60%)`;
     const txt = h("div");
-    const name = h("div", "pp-t", `${meta.name.toUpperCase()} BONUS`);
+    const name = h("div", "sk-t", `${meta.name.toUpperCase()} BONUS`);
     name.style.color = css(meta.tint);
     txt.append(name, para(meta.blurb.replace(/\n/g, " ")));
     card.append(img(images[cardKey(t)], meta.name), txt);
@@ -224,25 +230,14 @@ export function buildFeaturesPage({ init, bet, images }: GameRulesOptions): HTML
   root.append(para("The pots growing is decoration only — the chance to trigger does not change."));
 
   root.append(title("BONUS BET & BONUS BUY"));
-  const modes = h("div", "pp-stack");
-  const bonusBet = h("div", "pp-card pp-text");
-  const bt = h("div");
-  bt.append(
-    h("div", "pp-t", "Bonus Bet"),
-    para(
+  const modes = h("div", "sk-stack");
+  modes.append(
+    textCard("Bonus Bet", [
       `Costs **${GOLDEN_BET_COST}x the bet** (${fmt(GOLDEN_BET_COST * bet)}). The reels carry more wilds, coins, chests and scatters` +
         `${init.bonusBet ? `, and a bonus is **${init.bonusBet.bonusChanceMultiplier} times more likely**` : ""}. Wins stay multiples of the base bet.`,
-    ),
+    ]),
+    textCard("Bonus Buy", [`Costs **${BONUS_BUY_COST}x the bet** (${fmt(BONUS_BUY_COST * bet)}) and starts the bonus you pick.`]),
   );
-  bonusBet.append(bt);
-  const buy = h("div", "pp-card pp-text");
-  const by = h("div");
-  by.append(
-    h("div", "pp-t", "Bonus Buy"),
-    para(`Costs **${BONUS_BUY_COST}x the bet** (${fmt(BONUS_BUY_COST * bet)}) and starts the bonus you pick.`),
-  );
-  buy.append(by);
-  modes.append(bonusBet, buy);
   root.append(modes);
   return root;
 }
@@ -254,12 +249,8 @@ export function buildRulesPage({ init, rtpPercent }: GameRulesOptions): HTMLElem
   const lines = init.paylines ?? [];
 
   root.append(title("GAME RULES"));
-  const list = h("ol", "pp-list");
-  const item = (text: string): void => {
-    const li = h("li");
-    li.append(...Array.from(para(text, "").childNodes));
-    list.append(li);
-  };
+  const items: string[] = [];
+  const item = (text: string): number => items.push(text);
   item(`**${REELS} reels, ${ROWS} rows, ${lines.length || 40} fixed paylines.** Wins pay left to right on adjacent reels, starting from the first reel.`);
   item("Wild substitutes for every paying symbol.");
   item("Coins carry a cash value. A Chest on the last reel collects the value of every coin on the reels.");
@@ -267,7 +258,7 @@ export function buildRulesPage({ init, rtpPercent }: GameRulesOptions): HTMLElem
   item(`The maximum win of a round is **${init.maxWin}x the bet**.`);
   item(`Theoretical return to player: **${rtpPercent.toFixed(2)}%**.`);
   item("Malfunction voids all pays and plays.");
-  root.append(list);
+  root.append(rulesList(items));
 
   if (lines.length) {
     root.append(title("PAYLINES"));

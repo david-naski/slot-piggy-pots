@@ -45,6 +45,16 @@ export interface HistoryRound {
   hasBonus: boolean;
   /** False while its bonus is still being played (or its start scrolled out of the page). */
   complete: boolean;
+  /** The badge text: "Spin", "Bonus Bet", "Spin + Bonus", "Bet + Bonus" or "Bonus Buy". */
+  kind: string;
+  pendingNote?: string;
+}
+
+function kindOf(price: number, bet: number, hasBonus: boolean): string {
+  if (price > bet * (BONUS_BUY_COST - 1)) return "Bonus Buy";
+  const bonusBet = price > bet * (GOLDEN_BET_COST - 0.5);
+  if (hasBonus) return bonusBet ? "Bet + Bonus" : "Spin + Bonus";
+  return bonusBet ? "Bonus Bet" : "Spin";
 }
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) < 0.011;
@@ -67,6 +77,8 @@ export function groupRounds(rows: HistoryRow[]): HistoryRound[] {
         mode: near(price, row.bet * BONUS_BUY_COST) ? "buy" : near(price, row.bet * GOLDEN_BET_COST) ? MODE_GOLDEN : null,
         hasBonus,
         complete: !hasBonus,
+        kind: kindOf(price, row.bet, hasBonus),
+        pendingNote: "bonus in progress",
       };
       rounds.push(open);
     } else if (open && open.hasBonus && !open.complete) {

@@ -8,6 +8,7 @@
  * Drawn at CARD_W x CARD_H with the origin at the card's centre; callers scale it.
  * `live` false freezes the rig on its first frame (for still renders, e.g. the rules page).
  */
+import type { BuyCardFace } from "@naskistudios/slot-kit";
 import * as PIXI from "pixi.js";
 import type { Spine } from "@esotericsoftware/spine-pixi-v8";
 import { createSpine, introCoin, tex, type SpineKey } from "../resources/assets";
@@ -115,5 +116,12 @@ export function buildBonusCard(type: BonusType, live = true): BonusCardView {
   glow.position.set(0, -CARD_H / 2 + 78);
   title.position.copyFrom(glow.position);
   card.addChild(glow, title);
+  return card;
+}
+
+/** The Bonus Buy card: the live card, its pig paused while the popup is closed. */
+export function buyCard(type: BonusType): BuyCardFace {
+  const card: BuyCardFace & BonusCardView = buildBonusCard(type);
+  card.setRunning = (on) => (card.rig.autoUpdate = on);
   return card;
 }

@@ -56,8 +56,8 @@ panel/         PanelView (reels + base-game hooks) · ReelView · SymbolView (+S
 bonus/         BonusBoardView — the 5x4 hold & spin board and every bonus presentation hook
 views/         PotsView (3 pots on the roof) · JackpotsView (4 plaques) · FxLayer (trails between views) · WinPresenter (tiered celebration) ·
                BonusPopups (BonusIntroView, TotalWinView) · BackgroundView
-ui/            UIView (the game's own copy of the kit control bar: no black bar, BonusBetButton, BuyPopup, faint RIG chip) ·
-               BuyPopup (picture cards + confirm) · InfoPopup + HistoryView + GameRules (Paytable / Features / Rules / History, styles in infoStyle.ts)
+ui/            UIView (re-export of the kit control bar) · BonusCard (the Bonus Buy card faces) ·
+               GameRules (Paytable / Features / Rules pages from the kit's info builders + local jackpot / payline / bonus CSS)
 server/        Connector (rejects on failure) · types (wire contract mirror)
 features/game.ts   symbols, bonus metadata, mode prices — presentation + rules text only
 resources/     assets.ts (manifest + two load phases through standard Pixi loaders) · stageArt.ts (generated) · sounds.ts · AudioManager.ts
@@ -163,7 +163,7 @@ Bet) or `"buy:<1-3>"` (Bonus Buy: the player picks the bonus; there is no random
   specials are the scatter rigs with the value over the middle.
 - Stills (bonus-board spinning cells, rules page) are rendered from the rigs: `SymbolView.still(renderer, id)`.
   The intro cards use high-resolution scatter stills (`textures/introCoin1..3.webp`, `python -I scripts/import-intro-coins.py <Symbols.psd>`).
-- Win banners: the amount is drawn per rig at `amountY` (WinPresenter) / `AMOUNT_Y` (TotalWinView), in rig units.
+- Win banners: the amount stays at one place (`AMOUNT_Y`) through BIG → MEGA → EPIC; each rig is moved so its `counter_glow` bone is under it (WinPresenter). winFont's digits are taller than its lineHeight, so the banner amount is anchored at the digit centre (`DIGIT_ANCHOR_Y`). TotalWinView: `AMOUNT_Y` in rig units.
 - Panel geometry is in art pixels: one cell is 118 x 105.3 (`SYMBOL_W`, `SYMBOL_H` from the artist's 1103.25 x 787.5 window), uniform
   columns and rows centred on the window (the artist's dividers are ~1 px off; ignored), the same for the base panel and the bonus board.
   The reel mask is exactly the window; `panel_bg` is drawn 3 px larger under the frame. `SYMBOL_SCALE` = 1.01 (a 2-3 px gap between two
@@ -188,9 +188,9 @@ Bet) or `"buy:<1-3>"` (Bonus Buy: the player picks the bonus; there is no random
   (`MULT_WAVE_S` apart): each plate pops and its number drops in (`BonusBoardView.setColumnMultipliers`).
 - The pots' growth (levels 1-5) is decoration: the engine keeps no pot state and rolls each
   scatter's conversion chance independently.
-- Bonus Bet: `BonusBetButton` (orange disc + capsule in the spin/buy button style) carries its description ("{x}x BONUS CHANCE"); `x` is `/init` `bonusBet.bonusChanceMultiplier` (engine `getBonusBetInfo`), pushed through `ctx.setBonusBetChance` → `ui.setBonusBetChance`; without it the line reads "MORE BONUSES".
+- Bonus Bet: the kit `BonusBetButton` (orange disc + capsule in the spin/buy button style) carries its description ("{x}x BONUS CHANCE"); `x` is `/init` `bonusBet.bonusChanceMultiplier` (engine `getBonusBetInfo`), pushed through `ctx.setBonusBetChance` → `ui.setBonusBetChance`; without it the line reads "MORE BONUSES".
 - Bonus Buy cards are built in code from the current art (`ui/BonusCard.ts`): the PSD bonus title (`stage` `bonus/<name>/title`), the pot's pig rig in its top look (`idle3`, live in the popup) and the high-resolution special coin (`introCoin<type>`). The rules page renders the same cards as stills. Only the banner is a texture (`textures/buyBanner.webp`, from `art/cut/BONUS_BANNER.png`). The old `art/cut/CARD_*.png` are not used.
-- UIView, InfoPopup and HistoryView are now game-local (no longer re-exports of slot-kit); the kit still supplies the buttons, ListPopup, TextTitlePair, fmt, audio.
+- The UI comes from slot-kit (control bar, BonusBetButton, BuyPopup, InfoPopup, HistoryView, info page builders); this game's plum/gold look is the kit's default `THEME`. Buy choices pass `card: () => buyCard(type)`; history rounds carry `kind`.
 - Paylines are drawn (40 lines).
 - Base-game tips rotate on the frame tray under the reels (`panel/TrayTips.ts`, as slot-odyssey's info board); a payline caption takes their place during the win loop.
 - Portrait jackpot plaques sit just above the pigs (`PotsView.top`), never closer than `PORTRAIT_TOP_MARGIN` to the screen top.
@@ -208,8 +208,10 @@ Bet) or `"buy:<1-3>"` (Bonus Buy: the player picks the bonus; there is no random
   SND_Bonus_Summary (total win). In the bonus, plain coins land with SND_Bonus_CoinLand; in Column the coin that fills its column
   plays SND_Bonus_Column_CoinLand. SND_Bonus_JackpotCollect plays as the plaques update, 0.4 s after the jackpot coin's land;
   bonus respins play SND_Spin like the reels. No place for SND_Introduction_EntrySlide (the intro has no feature toggle). Win sounds:
-  < 1x Win1, count-up Win2 (< 5x) / Win3 with their End when the presentation cuts them, Big/Mega/Epic + End; every count-up runs
-  SND_CountUp and ends with SND_CountUpEnd.
+  < 1x Win1, count-up Win2 (< 5x) / Win3, Big/Mega/Epic. Win timings follow the sounds (`soundSeconds`, region lengths read at load):
+  the count runs for the tier track (Big/Mega/Epic: 3 s shorter, the amount holding while the track finishes); the End sting plays only
+  when a quick stop cut the track. A banner win climbs
+  BIG → MEGA → EPIC (at 30x / 60x) under the final tier's one track, as in slot-gannicus. Every count-up runs SND_CountUp and ends with SND_CountUpEnd.
   Never call `audio.stopAll(key)` on a sprite key: it stops the whole sprite file, music included.
 - `Background3/4` and `textures/panelBack.jpg` are unused; the old rigs are in `_obsolete/`.
 - `prototype-old/` holds the earlier one-file prototype (not compiled); `public/assets/symbols` and

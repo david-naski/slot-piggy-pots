@@ -103,3 +103,18 @@ export function playSingle(key: string): void {
   lastPlayed.set(key, now);
   audio.play(key);
 }
+
+/** Region lengths of the loaded audiosprite, in seconds (filled by `loadSounds`). */
+const lengths = new Map<string, number>();
+
+/** Load the audiosprite and remember each region's length. */
+export async function loadSounds(onProgress: (p: number) => void): Promise<void> {
+  const defs = await audio.loadSprite(SPRITE_JSON, SPRITE_SOUNDS);
+  for (const d of defs) if (d.sprite) lengths.set(d.key, d.sprite[1] / 1000);
+  await audio.load(defs, onProgress);
+}
+
+/** How long `key` plays, in seconds; `fallback` when the sprite did not load. */
+export function soundSeconds(key: string, fallback: number): number {
+  return lengths.get(key) ?? fallback;
+}

@@ -12,7 +12,7 @@
  */
 import * as PIXI from "pixi.js";
 import type { Spine } from "@esotericsoftware/spine-pixi-v8";
-import { createSpine } from "../resources/assets";
+import { buyBanner, createSpine } from "../resources/assets";
 import { STAGE } from "../resources/stageArt";
 import { Connector } from "../server/Connector";
 import { audio } from "../resources/AudioManager";
@@ -28,8 +28,7 @@ import { STAGE_UNIT } from "../views/stageSprite";
 import WinPresenter from "../views/WinPresenter";
 import { BonusIntroView, TotalWinView } from "../views/BonusPopups";
 import UIView from "../ui/UIView";
-import InfoPopup from "../ui/InfoPopup";
-import { ReplayBanner, buildHistoryPage, buildInfoFrame, buildMessagePage, type InfoTab } from "../ui/HistoryView";
+import { InfoPopup, ReplayBanner, buildHistoryPage, buildInfoFrame, buildMessagePage, type InfoTab } from "@naskistudios/slot-kit";
 import { groupRounds, type HistoryRound } from "../server/history";
 import { buildFeaturesPage, buildPaytablePage, buildRulesPage, extractRulesImages } from "../ui/GameRules";
 import { S, StateMachine } from "../game/StateMachine";
@@ -81,7 +80,7 @@ export default class GameScene implements Scene {
     const winPresenter = new WinPresenter();
     const bonusIntro = new BonusIntroView();
     const totalWin = new TotalWinView();
-    const ui = new UIView({ cheatsEnabled });
+    const ui = new UIView({ cheatsEnabled, buy: { banner: buyBanner, subtitle: "PICK YOUR SHOW" } });
     this.logo = createSpine("logo");
     this.logo.state.setAnimation(0, "idle_logo1", false);
     this.logo.state.addAnimation(0, "idle_logo2", false, 0);

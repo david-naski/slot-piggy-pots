@@ -13,7 +13,8 @@ import { GameState } from "../../server/types";
 import { setCurrency } from "../../util/format";
 import { MUSIC } from "../../resources/sounds";
 import { setPaylines } from "../../panel/PaylineView";
-import { BONUS, BONUS_TYPES, REELS, ROWS, buyMode, randomFillerType } from "../../features/game";
+import { buyCard } from "../../ui/BonusCard";
+import { BONUS, BONUS_BUY_COST, BONUS_TYPES, REELS, ROWS, buyMode, randomFillerType } from "../../features/game";
 
 export default class StateBoot implements State {
   private exited = false;
@@ -55,7 +56,19 @@ export default class StateBoot implements State {
       data.panel?.length === REELS ? data.panel : Array.from({ length: REELS }, () => Array.from({ length: ROWS }, randomFillerType));
     ctx.panel.setPanel(ctx.lastPanel);
 
-    ctx.ui.setup(ctx.bets, ctx.bet, Object.keys(data.rigData ?? {}), BONUS_TYPES.map((t) => ({ label: BONUS[t].name, value: buyMode(t) })));
+    ctx.ui.setup(
+      ctx.bets,
+      ctx.bet,
+      Object.keys(data.rigData ?? {}),
+      BONUS_TYPES.map((t) => ({
+        value: buyMode(t),
+        label: BONUS[t].name,
+        tint: BONUS[t].tint,
+        blurb: BONUS[t].blurb.replace(/\n/g, " "),
+        cost: BONUS_BUY_COST,
+        card: () => buyCard(t),
+      })),
+    );
     ctx.setWin(0);
     ctx.updateUI();
     ctx.audio.setMusic(MUSIC.main);

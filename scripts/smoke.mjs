@@ -120,6 +120,39 @@ const steps = {
     await waitState(page, "idle");
     await shot(page, "coin-collect-done");
   },
+  async epicWin(page) {
+    await cheat(page, "WinMega");
+    await page.waitForFunction(() => window.__game.ctx.winPresenter.isShowing, null, { timeout: 30000 });
+    const t0 = Date.now();
+    if (process.env.DEBUG_WIN) {
+      await sleep(1500);
+      console.log(await page.evaluate(() => [...window.__game.ctx.winPresenter.rigs].map(([k, { spine, amount }]) => {
+        const b = spine.skeleton.findBone("counter_glow");
+        const g = spine.toGlobal({ x: b.worldX, y: b.worldY });
+        const a = amount.getBounds();
+        return `${k}: spine.y ${spine.y.toFixed(0)} glow bone ${b.worldX.toFixed(0)},${b.worldY.toFixed(0)} -> screen ${g.x.toFixed(0)},${g.y.toFixed(0)}; amount screen centre ${(a.x + a.width / 2).toFixed(0)},${(a.y + a.height / 2).toFixed(0)}`;
+      }).join("\n")));
+    }
+    for (const [at, name] of [[5000, "win-big"], [12500, "win-mega"], [20000, "win-epic"]]) {
+      await sleep(at - (Date.now() - t0));
+      await shot(page, name);
+    }
+    await page.waitForFunction(() => !window.__game.ctx.winPresenter.isShowing, null, { timeout: 60000 });
+    console.log(`  epic win shown for ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    await waitState(page, "idle", 60000);
+  },
+  async epicWinSkip(page) {
+    await cheat(page, "WinMega");
+    await page.waitForFunction(() => window.__game.ctx.winPresenter.isShowing, null, { timeout: 30000 });
+    await sleep(4000);
+    await page.keyboard.press("Space");
+    const t0 = Date.now();
+    await sleep(600);
+    await shot(page, "win-skipped");
+    await page.waitForFunction(() => !window.__game.ctx.winPresenter.isShowing, null, { timeout: 30000 });
+    console.log(`  skipped win hid ${((Date.now() - t0) / 1000).toFixed(1)} s after the quick stop`);
+    await waitState(page, "idle", 60000);
+  },
   async bonusColumn(page) {
     await cheat(page, "BonusColumn");
     await waitState(page, "collectScatters");

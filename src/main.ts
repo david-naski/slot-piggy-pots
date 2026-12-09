@@ -12,7 +12,7 @@ import * as PIXI from "pixi.js";
 import { configureKit, loadAndConnect } from "@naskistudios/slot-kit";
 import { FONTS, loadGameAssets, loadLoadingAssets, tex } from "./resources/assets";
 import { audio } from "./resources/AudioManager";
-import { SFX, SPRITE_JSON, SPRITE_SOUNDS } from "./resources/sounds";
+import { SFX, loadSounds } from "./resources/sounds";
 import { MAX_WIN_MULTIPLIER } from "./features/game";
 import { computeLayout, pushLayout } from "./util/Layout";
 import { showScene } from "./scenes/Scene";
@@ -23,7 +23,7 @@ import { Connector } from "./server/Connector";
 
 async function boot(): Promise<void> {
   // the shared kit draws its control bar with this game's fonts, UI sheet and sounds
-  configureKit({ fonts: FONTS, tex, sfx: { buttonClick: SFX.button }, audioBase: `${import.meta.env.BASE_URL}assets/audio/` });
+  configureKit({ fonts: FONTS, tex, sfx: { buttonClick: SFX.button, stopButton: SFX.stopButton, feature: SFX.feature }, audioBase: `${import.meta.env.BASE_URL}assets/audio/` });
   const stageEl = document.getElementById("game-stage")!;
   const app = new PIXI.Application();
   await app.init({
@@ -59,7 +59,7 @@ async function boot(): Promise<void> {
     connector: new Connector(),
     parts: [
       { weight: 3, load: (p) => loadGameAssets(p) },
-      { weight: 1, load: async (p) => audio.load(await audio.loadSprite(SPRITE_JSON, SPRITE_SOUNDS), p) },
+      { weight: 1, load: (p) => loadSounds(p) },
     ],
   });
 

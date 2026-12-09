@@ -1,0 +1,15 @@
+18:58:00 [vite] (client) Forced re-optimization of dependencies
+
+  VITE v7.3.7  ready in 468 ms
+
+  ➜  Local:   http://localhost:5174/
+  ➜  Network: http://192.168.11.54:5174/
+  ➜  press h + enter to show help
+19:07:06 [vite] (client) page reload src/views/WinPresenter.ts
+19:08:08 [vite] (client) page reload src/views/WinPresenter.ts
+19:08:15 [vite] (client) page reload src/views/WinPresenter.ts
+19:08:24 [vite] (client) page reload src/views/WinPresenter.ts
+19:09:37 [vite] (client) page reload src/views/WinPresenter.ts
+19:16:56 [vite] (client) page reload src/views/WinPresenter.ts
+19:19:46 [vite] (client) page reload src/views/WinPresenter.ts
+19:23:23 [vite] (client) page reload src/views/WinPresenter.ts
