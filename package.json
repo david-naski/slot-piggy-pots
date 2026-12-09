@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@esotericsoftware/spine-pixi-v8": "4.2.119",
-    "@naskistudios/slot-kit": "github:david-naski/slot-kit#semver:^0.4.0",
+    "@naskistudios/slot-kit": "github:david-naski/slot-kit#semver:^0.5.0",
     "@pixi/sound": "^6.0.1",
     "gsap": "^3.13.0",
     "pixi.js": "^8.18.1"
