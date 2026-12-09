@@ -27,7 +27,7 @@ copy art/out/spine → public/assets/spine, art/out/static/* → public/assets/*
 | bonus_cards | bonus_cards_b | CARD_COLLECT, CARD_COLUMN, CARD_MULTY (titles → bonusWolf/Raven/Bull frames) |
 | ui_bits | ui_bits_a | HEAD_SIGN (respin badge, bonus popup), COUNTER (column heads, board plate), BONUS_BANNER |
 | reel_frame | reel_frame_a | FRAME (window measured → panelFront / panelBonus1) |
-| bg_main / bg_bonus | bg_music_a (VIP lounge with a jazz stage, no pig statues) / bg_stage_a (concert stage) | Background1 / Background2 |
+| bg_main / bg_bonus | bg2/bg_main4_day (bg_main3_b edited: daytime windows, no spotlights) / bg2/bg_bonus3_a (bg_main3_b edited: night, show lights, neon, confetti), both MIRRORED on export so the stage is on the right; Nano Banana 3, 2K, references: a game screenshot + the previous lounge | Background1 / Background2 (2048 wide jpg) |
 | logo_hall | logo_hall_b | LOGO "3 PIGGY HALL" |
 | font_glyphs | font_glyphs_b | winFont |
 
@@ -37,11 +37,10 @@ copy art/out/spine → public/assets/spine, art/out/static/* → public/assets/*
 | h1 h2 h3 hammer axe wild chest | one symbol | glow (add) · base · shine0-5 (add, clipped band) · flash (add) · 4 stars | idle · impact · match (chest also match1) |
 | low_symbols | skins L1-L4 | same, per skin | idle · impact · match |
 | coins | skins gold red blue green bonus_wolf bonus_bull bonus_raven x | same, per skin | idle · impact · match · transitionWolf · transitionBull |
-| chest_blue / chest_red / chest_green | Elvis / showgirl / boss pig, **3 levels** = sheet looks 3, 4, 5 (`ART_LEVELS` in rigs.py; looks 1-2 of the level sheets are skipped) | halo1-3 (add) · podium1-3 · char1-3 = weighted grid mesh (torso + head bones, the head sways without seams) · pile1-3 = 2 / 3 / 5 of the bonus's casino chips on the counter · pileFlash · flash1-3 · 6 stars | idle1-3 · collect1-3 · transform1_2, transform2_3 (white flash, swap the pig, squash) · match1-3 |
+| chest_blue / chest_red / chest_green (REPLACED 2026-12-09 by the PSD rigs, see CLAUDE.md) | Elvis / showgirl / boss pig, **3 levels** = sheet looks 3, 4, 5 (`ART_LEVELS` in rigs.py; looks 1-2 of the level sheets are skipped) | halo1-3 (add) · podium1-3 · char1-3 = weighted grid mesh (torso + head bones, the head sways without seams) · pile1-3 = 2 / 3 / 5 of the bonus's casino chips on the counter · pileFlash · flash1-3 · 6 stars | idle1-3 · collect1-3 · transform1_2, transform2_3 (white flash, swap the pig, squash) · match1-3 |
 | grand major minor mini | marquee plaque | glow · base · `value` slot (amount text) · lights (bulbs, add) · flash | idle · idle_active · match |
 | big_win mega_win epic_win total_win | banner | rays (add, spins) · glow · base · shine0-7 · flash · 8 stars | in · loop · out |
 | logo | logo | glow · base · shine0-7 · 5 stars | idle_logo1 · idle_logo2 |
-| trail_fx | (kept from the old drop: generic coloured trail) | | collect |
 
 Open a rig in the Spine editor: Spine → Import Data → `public/assets/spine/<rig>.json`, images folder `art/spine/images/<rig>/` (the scripts write fresh copies to `art/out/`).
 

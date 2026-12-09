@@ -10,9 +10,9 @@
  */
 import * as PIXI from "pixi.js";
 import { configureKit, loadAndConnect } from "@naskistudios/slot-kit";
-import { FONTS, loadGameAssets, loadLoadingAssets, tex } from "./assets/assets";
-import { audio } from "./audio/AudioManager";
-import { GAME_SOUNDS, LOADING_SOUNDS, SFX, SPRITE_JSON, SPRITE_SOUNDS } from "./audio/sounds";
+import { FONTS, loadGameAssets, loadLoadingAssets, tex } from "./resources/assets";
+import { audio } from "./resources/AudioManager";
+import { SFX, SPRITE_JSON, SPRITE_SOUNDS } from "./resources/sounds";
 import { MAX_WIN_MULTIPLIER } from "./features/game";
 import { computeLayout, pushLayout } from "./util/Layout";
 import { showScene } from "./scenes/Scene";
@@ -23,7 +23,7 @@ import { Connector } from "./server/Connector";
 
 async function boot(): Promise<void> {
   // the shared kit draws its control bar with this game's fonts, UI sheet and sounds
-  configureKit({ fonts: FONTS, tex, sfx: { buttonClick: SFX.buttonClick }, audioBase: `${import.meta.env.BASE_URL}assets/audio/` });
+  configureKit({ fonts: FONTS, tex, sfx: { buttonClick: SFX.button }, audioBase: `${import.meta.env.BASE_URL}assets/audio/` });
   const stageEl = document.getElementById("game-stage")!;
   const app = new PIXI.Application();
   await app.init({
@@ -52,15 +52,14 @@ async function boot(): Promise<void> {
   // ── Loading + engine connection (slot-kit loadAndConnect): the loading scene's own small
   // bundle first, then the game bundle, the sounds AND /init behind the bar. The intro only
   // shows once the game is connected and knows its panel; a failed /init stays on this screen.
-  await Promise.all([loadLoadingAssets(), audio.load(LOADING_SOUNDS)]);
+  await loadLoadingAssets();
   await loadAndConnect({
     stage: app.stage,
     loading: new LoadingScene(),
     connector: new Connector(),
     parts: [
       { weight: 3, load: (p) => loadGameAssets(p) },
-      // The single sounds plus the audiosprite's regions (the main music), one progress bar.
-      { weight: 1, load: async (p) => audio.load([...GAME_SOUNDS, ...(await audio.loadSprite(SPRITE_JSON, SPRITE_SOUNDS))], p) },
+      { weight: 1, load: async (p) => audio.load(await audio.loadSprite(SPRITE_JSON, SPRITE_SOUNDS), p) },
     ],
   });
 
@@ -68,7 +67,7 @@ async function boot(): Promise<void> {
   const intro = new IntroScene(MAX_WIN_MULTIPLIER);
   const closeIntro = showScene(app.stage, intro);
   await intro.whenContinued(); // the user gesture that unlocks WebAudio
-  audio.play(SFX.startGame);
+  audio.play(SFX.entryButton);
   closeIntro();
 
   // ── Game ──────────────────────────────────────────────────────────────────

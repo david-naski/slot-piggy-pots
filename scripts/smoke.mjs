@@ -5,7 +5,7 @@
  *
  * Drives the game through the dev hook (`window.__game`) and the keyboard:
  * loading → intro → idle → normal spins → coin collect → the three bonuses →
- * golden bet → bonus buy → turbo → autoplay → a dead server → portrait.
+ * bonus bet → bonus buy → turbo → autoplay → a dead server → portrait.
  * Screenshots land in smoke-shots/; any console error or page error fails it.
  *
  * Env: CLIENT, ENGINE, OUT, CHROME, ONLY (comma list of step names).
@@ -142,7 +142,7 @@ const steps = {
     await sleep(150);
     const during = await page.evaluate(() => window.__game.ctx.displayBalance);
     const bet = await page.evaluate(() => window.__game.ctx.bet);
-    if (Math.abs(before - during - 2 * bet) > 0.001) problems.push(`golden bet debit: expected ${2 * bet}, got ${before - during}`);
+    if (Math.abs(before - during - 2 * bet) > 0.001) problems.push(`bonus bet debit: expected ${2 * bet}, got ${before - during}`);
     await shot(page, "golden-bet");
     await waitState(page, "idle");
     if ((await state(page)) !== "idle") await waitState(page, "idle", 240000);
@@ -188,7 +188,7 @@ const steps = {
   async rules(page) {
     await emit(page, "info");
     // The symbol stills are extracted from the GPU on first open — slow under software GL.
-    await page.waitForFunction(() => document.getElementById("info-popup")?.style.display === "block", null, { timeout: 30000 });
+    await page.waitForFunction(() => !!document.getElementById("info-popup")?.getClientRects().length, null, { timeout: 30000 });
     await shot(page, "rules");
     await page.mouse.click(5, 5);
   },
@@ -206,7 +206,7 @@ try {
 
   if (!ONLY || ONLY.includes("portrait")) {
     console.log("- portrait");
-    const portrait = await open({ width: 540, height: 960 });
+    const portrait = await open({ width: Number(process.env.PW ?? 540), height: Number(process.env.PH ?? 960) });
     await enterGame(portrait);
     await shot(portrait, "portrait-idle");
     await cheat(portrait, "CoinCollect");

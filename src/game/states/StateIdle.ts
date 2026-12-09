@@ -1,6 +1,6 @@
 /**
  * StateIdle — waiting for the player. The ONLY state that accepts a spin, a
- * bet change, an autoplay selection, the Golden Bet toggle, a Bonus Buy or a
+ * bet change, an autoplay selection, the Bonus Bet toggle, a Bonus Buy or a
  * cheat; the subscription lifetime IS the input guard. Autoplay continues
  * from here: each entry consumes one spin and re-enters Spinning after a
  * short beat.

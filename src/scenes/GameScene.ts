@@ -12,24 +12,26 @@
  */
 import * as PIXI from "pixi.js";
 import type { Spine } from "@esotericsoftware/spine-pixi-v8";
-import { createSpine } from "../assets/assets";
+import { createSpine } from "../resources/assets";
+import { STAGE } from "../resources/stageArt";
 import { Connector } from "../server/Connector";
-import { audio } from "../audio/AudioManager";
+import { audio } from "../resources/AudioManager";
 import type { Layout } from "../util/Layout";
 import { THEORETICAL_RTP } from "../features/game";
-import PanelView, { PANEL_H } from "../panel/PanelView";
+import PanelView, { PANEL_H, PANEL_W } from "../panel/PanelView";
 import BonusBoardView from "../bonus/BonusBoardView";
 import BackgroundView from "../views/BackgroundView";
 import PotsView from "../views/PotsView";
 import JackpotsView from "../views/JackpotsView";
 import FxLayer from "../views/FxLayer";
+import { STAGE_UNIT } from "../views/stageSprite";
 import WinPresenter from "../views/WinPresenter";
 import { BonusIntroView, TotalWinView } from "../views/BonusPopups";
 import UIView from "../ui/UIView";
 import InfoPopup from "../ui/InfoPopup";
 import { ReplayBanner, buildHistoryPage, buildInfoFrame, buildMessagePage, type InfoTab } from "../ui/HistoryView";
 import { groupRounds, type HistoryRound } from "../server/history";
-import { buildGameRules, extractRulesImages } from "../ui/GameRules";
+import { buildFeaturesPage, buildPaytablePage, buildRulesPage, extractRulesImages } from "../ui/GameRules";
 import { S, StateMachine } from "../game/StateMachine";
 import GameContext from "../game/GameContext";
 import StateBoot from "../game/states/StateBoot";
@@ -44,14 +46,16 @@ import StateBonusIntro from "../game/states/StateBonusIntro";
 import StateBonusSpin from "../game/states/StateBonusSpin";
 import StateBonusOutro from "../game/states/StateBonusOutro";
 import type { Scene } from "./Scene";
+import gsap from "gsap";
 
-/** Landscape reel window, stage y (1080-tall stage): room above for the pigs, the control bar below. */
-const WINDOW_TOP = -272;
-const WINDOW_BOTTOM = 436;
-
-/** The "3 PIGGY HALL" logo rig's art size, in rig units. */
-const LOGO_W = 1400;
-const LOGO_H = 875;
+/** Landscape: stage y where the control bar begins; the frame's tray (plates, piggy banks) stays above it. */
+const BAR_TOP = 430;
+/** The lowest art on the tray (the Column banks' amounts), export px below the window centre. */
+const TRAY_BOTTOM = STAGE.collectors.fullY + STAGE.collectors.amount.y + STAGE.collectors.amount.capH / 2 + STAGE.collectors.amount.strokeW;
+/** Portrait: the frame's side walls beside the reel window, panel units; window + walls fill the width. */
+const PORTRAIT_WALL = 25;
+/** The logo in the artist's layout: its plaque centre from the window centre (export px) and the rig's scale there. */
+const LOGO_AT = { x: -889.55, y: -643.1, scale: 0.4904 };
 
 export default class GameScene implements Scene {
   readonly view = new PIXI.Container();
@@ -60,7 +64,7 @@ export default class GameScene implements Scene {
   private readonly infoPopup = new InfoPopup();
   private readonly replayBanner = new ReplayBanner();
   private rulesImages: Record<string, string> | null = null;
-  /** The PIGGY CASINO logo above the jackpot column (landscape only). */
+  /** The Piggy Show logo above the jackpot column (landscape only). */
   private readonly logo: Spine;
 
   constructor(private readonly app: PIXI.Application) {
@@ -69,11 +73,11 @@ export default class GameScene implements Scene {
 
     // Back to front. The UI's tap catcher sits above the world and below the popups' "tap to continue".
     const background = new BackgroundView();
-    const panel = new PanelView();
+    const panel = new PanelView(app.renderer);
     const pots = new PotsView();
     const jackpots = new JackpotsView();
     const fx = new FxLayer();
-    const board = new BonusBoardView(fx);
+    const board = new BonusBoardView(fx, app.renderer);
     const winPresenter = new WinPresenter();
     const bonusIntro = new BonusIntroView();
     const totalWin = new TotalWinView();
@@ -90,8 +94,8 @@ export default class GameScene implements Scene {
         }
       },
     });
-    // The pig collectors stand BEHIND the panel: their podiums tuck in behind the top of the reel frame.
-    this.view.addChild(background, this.logo, pots, panel, jackpots, board, fx, winPresenter, bonusIntro, totalWin, ui);
+    // The pig collectors stand IN FRONT of the panel: their counters sit on the top bar of the reel frame.
+    this.view.addChild(background, this.logo, panel, pots, jackpots, board, fx, winPresenter, bonusIntro, totalWin, ui);
 
     const fsm = this.fsm;
     const ctx = (this.ctx = new GameContext({
@@ -125,12 +129,12 @@ export default class GameScene implements Scene {
     ui.on("turboChanged", (on: boolean) => {
       ctx.turbo = on;
     });
-    ui.on("info", () => void this.openInfo("rules"));
+    ui.on("info", () => void this.openInfo("paytable"));
     ctx.onReplayEnded = () => this.replayBanner.hide();
 
     // Dev-only automation hook (headless smoke tests, debugging): never shipped in production builds.
     if (import.meta.env.DEV) {
-      (window as unknown as { __game: unknown }).__game = { ctx, fsm, S };
+      (window as unknown as { __game: unknown }).__game = { ctx, fsm, S, gsap };
     }
   }
 
@@ -144,44 +148,47 @@ export default class GameScene implements Scene {
     background.layout(l);
     // Logo: over the jackpot column in landscape; portrait has no room beside the reels.
     this.logo.visible = !l.portrait;
-    const logoScale = Math.min(0.205, (l.halfWidth - 680) / LOGO_W);
-    this.logo.scale.set(logoScale);
-    this.logo.position.set(-(l.halfWidth - 30 - (LOGO_W * logoScale) / 2), -l.halfHeight + 20 + (LOGO_H * logoScale) / 2);
+
     if (l.portrait) {
-      // As large as the width allows: the reel window fills it, pillars and roof run off the sides.
-      const s = Math.min(2.07, (l.halfWidth * 2) / 600);
-      panel.scale.set(s);
-      panel.position.set(0, 40);
-      board.scale.set(Math.min(1.25, (l.halfWidth * 2) / 860));
-      board.position.set(0, 0);
+      // As large as the width allows: the frame around the window fills it, its base runs off the sides.
+      panel.scale.set(Math.min(2.07, (l.halfWidth * 2) / (PANEL_W + 2 * PORTRAIT_WALL)));
+      panel.position.set(0, 20);
     } else {
-      // As large as the height allows: the reel window runs from under the pigs (WINDOW_TOP) down to the
-      // control bar (WINDOW_BOTTOM); the frame's base runs on behind the bar.
-      const s = (WINDOW_BOTTOM - WINDOW_TOP) / PANEL_H;
-      panel.scale.set(s);
-      panel.position.set(0, (WINDOW_TOP + WINDOW_BOTTOM) / 2);
-      // The bonus board: title on top, heads + state line on the frame base under the grid.
-      board.scale.set(1.42);
-      board.position.set(0, 4);
+      // The artist's layout: the PSD canvas fitted to the stage height. The window keeps its PSD top;
+      // the panel shrinks about it until the tray clears the control bar (the frame base runs on behind it).
+      const c = STAGE.canvas;
+      const psd = (l.halfHeight * 2) / c.h;
+      const top = (c.originY - c.h / 2 - STAGE.window.h / 2) * psd;
+      const k = Math.min(psd, (BAR_TOP - top) / (STAGE.window.h / 2 + TRAY_BOTTOM));
+      panel.scale.set(k / STAGE_UNIT);
+      panel.position.set((c.originX - c.w / 2) * psd, top + (STAGE.window.h / 2) * k);
     }
+    // The bonus board shares the panel's window.
+    board.scale.copyFrom(panel.scale);
+    board.position.copyFrom(panel.position);
     board.layout(l);
-    pots.layout(l, panel.y - (PANEL_H / 2) * panel.scale.y);
-    jackpots.layout(l);
+    pots.layout(l, panel.y - (PANEL_H / 2) * panel.scale.y, panel.scale.y);
+    const unit = STAGE_UNIT * panel.scale.x;
+    this.logo.scale.set(LOGO_AT.scale * unit);
+    this.logo.position.set(panel.x + LOGO_AT.x * unit, panel.y + LOGO_AT.y * unit);
+    jackpots.layout(l, panel, pots.top);
     winPresenter.layout(l);
     bonusIntro.layout(l);
     totalWin.layout(l);
     ui.layout(l);
   }
 
-  /** The info popup: the rules page or the round history, switched by its tab row. */
+  /** The info popup: paytable, features, rules or the round history, switched by its tab row. */
   private async openInfo(tab: InfoTab): Promise<void> {
     const ctx = this.ctx;
     const init = ctx.initData;
     if (!init) return;
-    const show = (page: HTMLElement): void => this.infoPopup.show(buildInfoFrame(tab, page, (t) => void this.openInfo(t)));
-    if (tab === "rules") {
+    const show = (page: HTMLElement): void =>
+      this.infoPopup.show(buildInfoFrame(tab, page, (t) => void this.openInfo(t), () => this.infoPopup.hide()));
+    if (tab !== "history") {
       this.rulesImages ??= await extractRulesImages(this.app.renderer);
-      show(buildGameRules({ init, bet: ctx.bet, images: this.rulesImages, rtpPercent: THEORETICAL_RTP * 100 }));
+      const opts = { init, bet: ctx.bet, images: this.rulesImages, rtpPercent: THEORETICAL_RTP * 100 };
+      show(tab === "paytable" ? buildPaytablePage(opts) : tab === "features" ? buildFeaturesPage(opts) : buildRulesPage(opts));
       return;
     }
     show(buildMessagePage("Loading…"));

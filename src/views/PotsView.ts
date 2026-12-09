@@ -1,11 +1,10 @@
 /**
- * PotsView — the three pig hosts on their podiums, standing on top of the reel
- * frame, one per bonus: blue Elvis pig (Collect) · pink showgirl pig (Column,
- * in the middle) · green boss pig (Multy). Each pot is a pig that grows up in
- * 3 levels (Spine rigs chest_blue / chest_red / chest_green: level 1 the pig in
- * its first stage outfit, level 3 the superstar / diva / kingpin; the character is
- * a weighted mesh whose head sways), with its bonus's casino chips piling up on
- * the counter.
+ * PotsView — the three pig hosts at their counters, standing on the top bar of
+ * the reel frame, one per bonus: blue Elvis pig (Collect) · pink showgirl pig
+ * (Column, in the middle) · green boss pig (Multy). Layered skeletal rigs
+ * (chest_blue / chest_red / chest_green) with 3 looks each: level 1 plain,
+ * level 2 dressed up, level 3 the star (glasses + microphone / jewels + cocktail /
+ * bow tie + gold chain).
  *
  * A pot counts the scatters that fly into it and grows a level at 10 and 25
  * of them (`POT_LEVEL_THRESHOLDS`); the count starts over once its
@@ -16,20 +15,18 @@
 import * as PIXI from "pixi.js";
 import gsap from "gsap";
 import { Physics, type Spine } from "@esotericsoftware/spine-pixi-v8";
-import { createSpine, type SpineKey } from "../assets/assets";
+import { createSpine, type SpineKey } from "../resources/assets";
 import { BONUS_TYPES, POT_LEVEL_THRESHOLDS, POT_ORDER, potLevelFor, type BonusType } from "../features/game";
 import type { Layout } from "../util/Layout";
 
-/** The podiums stand behind the reel frame, their bottom this far above the top of the first reel row (the frame covers it), in stage units. */
-const GAP_ABOVE_REELS = 0;
-/** A pig rig at scale 1 (rig units; origin = bottom centre of the podium): the tallest level's height, and the width. */
-const POT_H = 1180;
-/** Landscape sizes the pigs by their usual height (level 3's tallest headdress may touch the screen top). */
-const LANDSCAPE_POT_H = 960;
-/** How far the podium bottoms sit below the top of the reel window (hidden behind the frame), stage units. */
-const LANDSCAPE_SINK = 48;
-const PORTRAIT_SINK = 60;
-const POT_W = 600;
+/** The counters stand ON the reel frame's top bar: their bottom this far above the top of the first reel row, in panel units. */
+const GAP_ABOVE_REELS = 20;
+/** A pig rig at scale 1 (rig units; origin = bottom centre of its counter): the tallest pig (the showgirl's feathers) and the widest. */
+const POT_H = 812;
+const POT_W = 655;
+/** Space between two pigs, stage units. */
+const LANDSCAPE_GAP = 60;
+const PORTRAIT_GAP = 4;
 
 /** Levels of a pig (the rigs have idle1..3, transform1_2, transform2_3, match1..3). */
 const POT_MAX_LEVEL = POT_LEVEL_THRESHOLDS.length + 1;
@@ -51,7 +48,7 @@ class PotView extends PIXI.Container {
     this.empty();
   }
 
-  /** Global position of the gold pile on the counter (where scatters fly to). */
+  /** Global position of the gem on the counter (where scatters fly to); the `pile` bone sits 90 units below it. */
   pileGlobal(): PIXI.Point {
     const bone = this.spine.skeleton.findBone("pile");
     if (!bone) return this.getGlobalPosition();
@@ -150,17 +147,19 @@ export default class PotsView extends PIXI.Container {
     this.pots[type].empty();
   }
 
-  /** `reelsTopY`: stage y of the top edge of the first reel row. The pigs stand in one row on the frame above it. */
-  layout(l: Layout, reelsTopY: number): void {
-    // Portrait: the podiums sink further behind the frame (the pigs stand lower).
-    const bottom = reelsTopY - GAP_ABOVE_REELS + (l.portrait ? PORTRAIT_SINK : LANDSCAPE_SINK);
-    // As tall as the room above the frame allows (the tallest look's empty headroom may leave the screen),
-    // capped by the width three pigs need.
-    const room = bottom - -l.halfHeight - 8;
-    const widthCap = ((l.halfWidth * 2) / 3 - (l.portrait ? 6 : 40)) / POT_W;
-    const fit = l.portrait ? (room + 30) / POT_H : (room + 40) / LANDSCAPE_POT_H;
-    const scale = Math.max(0.12, Math.min(fit, widthCap, l.portrait ? 0.56 : 0.48));
-    const step = POT_W * scale + (l.portrait ? 4 : 30);
+  /** `reelsTopY`: stage y of the top edge of the first reel row (`panelScale`: stage units per panel unit). The pigs stand in one row on the frame's top bar, just above it. */
+  /** Stage y of the pigs' tops (as laid out). */
+  top = 0;
+
+  layout(l: Layout, reelsTopY: number, panelScale: number): void {
+    const bottom = reelsTopY - GAP_ABOVE_REELS * panelScale;
+    // As tall as the room above the reels allows, capped by the width three pigs need.
+    const room = bottom - -l.halfHeight;
+    const gap = l.portrait ? PORTRAIT_GAP : LANDSCAPE_GAP;
+    const widthCap = ((l.halfWidth * 2) / 3 - gap) / POT_W;
+    const scale = Math.max(0.12, Math.min(room / POT_H, widthCap, l.portrait ? 0.56 : 0.48));
+    const step = POT_W * scale + gap;
+    this.top = bottom - POT_H * scale;
     POT_ORDER.forEach((t, i) => {
       this.pots[t].position.set((i - 1) * step, bottom);
       this.pots[t].scale.set(scale);

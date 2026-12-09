@@ -1,4 +1,4 @@
-"""Piggy Pots — Scenario prompts (Nano Banana 2.1, 2K, 2 images each).
+"""The Piggy Show — Scenario prompts (Nano Banana 2.1, 2K, 2 images each).
 Reference: the user's concept screen "Piggy Casino" (art/style-ref/ref_full.jpg + crops)."""
 
 STYLE = (

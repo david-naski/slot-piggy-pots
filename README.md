@@ -1,7 +1,7 @@
-# 3 Piggy Pots
+# The Piggy Show
 
 5x4, 40-line video slot client (Pixi v8 + gsap + Spine + TypeScript): coin collect, three
-hold & spin bonuses, Golden Bet and Bonus Buy. Server-authoritative against the engine in
+hold & spin bonuses, Bonus Bet and Bonus Buy. Server-authoritative against the engine in
 `C:\Projects\engine` (`gameId: 3-piggy-pots`).
 
 ```

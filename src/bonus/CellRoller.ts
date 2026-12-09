@@ -10,7 +10,8 @@
  */
 import * as PIXI from "pixi.js";
 import gsap from "gsap";
-import { tex } from "../assets/assets";
+import { COIN_SYMBOL } from "../features/game";
+import { SymbolView } from "../panel/SymbolView";
 
 /** Seconds for one face to travel one cell. */
 const STEP_S = 0.2;
@@ -44,13 +45,14 @@ export default class CellRoller extends PIXI.Container {
     private readonly cellH: number,
     cellW: number,
     faceScale: number,
+    private readonly renderer: PIXI.Renderer,
   ) {
     super();
     const mask = new PIXI.Graphics().rect(-cellW / 2, -cellH / 2, cellW, cellH).fill(0xffffff);
     this.addChild(mask, this.strip);
     this.strip.mask = mask;
     for (let i = 0; i < 3; i++) {
-      const face = new PIXI.Sprite(tex("main", "symbols-qh"));
+      const face = new PIXI.Sprite(SymbolView.still(renderer, COIN_SYMBOL));
       face.anchor.set(0.5);
       face.scale.set(faceScale);
       face.y = (i - 1) * cellH;
@@ -64,12 +66,12 @@ export default class CellRoller extends PIXI.Container {
     return this.spinning;
   }
 
-  /** The chip frame shown as the 5 % tease (set per bonus by the board). */
-  static chipFrame = "chip-1";
+  /** The symbol shown as the 5 % tease (set per bonus by the board). */
+  static chipSymbol = "S1";
 
   private paint(face: PIXI.Sprite, look: Face | boolean): void {
     const kind: Face = look === true ? "gold" : look === false ? "blank" : look;
-    face.texture = tex("main", kind === "chip" ? CellRoller.chipFrame : "symbols-qh");
+    face.texture = SymbolView.still(this.renderer, kind === "chip" ? CellRoller.chipSymbol : COIN_SYMBOL);
     face.tint = kind === "blank" ? BLANK_TINT : 0xffffff;
   }
 

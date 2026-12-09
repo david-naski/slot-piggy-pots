@@ -1,6 +1,6 @@
 # slot-piggy-pots — Project Knowledge
 
-**3 Piggy Pots** is a 5x4, 40-line video slot client: Vite 7 + TypeScript + **Pixi.js v8**
+**The Piggy Show** (working title 3 Piggy Pots; the repo, the Firebase project and the engine `gameId: 3-piggy-pots` keep the old name) is a 5x4, 40-line video slot client: Vite 7 + TypeScript + **Pixi.js v8**
 + gsap + Spine (`@esotericsoftware/spine-pixi-v8`) + `@pixi/sound`. It started as a copy
 of `slot-gannicus` (then named `slot-gannicus-new`) and keeps that client's architecture (key-based state machine +
 GameContext blackboard, see the `code-slot-client` skill) and its UI kit.
@@ -11,7 +11,7 @@ GameContext blackboard, see the `code-slot-client` skill) and its UI kit.
 
 The game: paylines + **coin collect** (QH coins carry a value, a C chest pays every coin
 in view) + **three hold & spin bonuses**, one per scatter / pot (S1 Column,
-S2 Collect, S3 Multy) + **Golden Bet** (2x) + **Bonus Buy** (50x).
+S2 Collect, S3 Multy) + **Bonus Bet** (2x) + **Bonus Buy** (50x).
 
 ## Commands
 
@@ -21,12 +21,23 @@ S2 Collect, S3 Multy) + **Golden Bet** (2x) + **Bonus Buy** (50x).
 | `npm run build` | `tsc -b && vite build` — must exit 0 (strict, no unused locals) |
 | `npm run typecheck` | `tsc -b` only |
 | `npm run verify:engine [url] [rounds]` | drives real rounds (normal / golden / buy / rigs, bonuses played out) and asserts the wire invariants (`scripts/verify-engine.mjs`) |
-| `npm run smoke` | headless Chrome run of the real client (loading, intro, spins, coin collect, the 3 bonuses, golden bet, bonus buy, turbo+autoplay, failed spin, rules, portrait); screenshots in `smoke-shots/`. `ONLY=boot,bonusMulty` runs a subset. Needs `npm run dev` + the engine |
-| `python scripts/import-assets.py "<art folder>"` | re-import an art drop (Cocos export: `atlas/`, `newSpine/`, `Textures/`) into `public/assets` |
+| `npm run smoke` | headless Chrome run of the real client (loading, intro, spins, coin collect, the 3 bonuses, bonus bet, bonus buy, turbo+autoplay, failed spin, rules, portrait); screenshots in `smoke-shots/`. `ONLY=boot,bonusMulty` runs a subset. Needs `npm run dev` + the engine |
+| `python scripts/import-assets.py "<art folder>"` | re-import an art drop (Cocos export: `newSpine/`, `Textures/`; its `atlas/` is no longer used) into `public/assets` |
+| `npm run atlas [sheet]` | pack `src/assets/<sheet>/**` into `public/assets/atlas/<sheet>.webp|json` (sharp; trimmed, multi-page past 4096; also the first step of `npm run build`) |
+| `npm run audio` | build `src/audio/*` into the audiosprite `public/assets/audio/audioSprite.mp3|json` (ffmpeg-static; byte-identical `name(1).wav` copies skipped) |
 | `npm run deploy` | build + firebase hosting |
+| `python -I scripts/import-ui-psd.py [ui-psd folder]` | re-import the artist's stage art (PSD layer export) into `src/assets/stage/` + `src/resources/stageArt.ts`, then `npm run atlas stage` |
+| `npm run spine` | Spine skeleton preview on port 5190: pick a rig in `public/assets/spine`, an animation and a skin (`scripts/spine-preview`) |
 
 URL params: `?engine=<url>` (engine override; default localhost when served locally, else the Cloud Run engine),
 `?playerId=`, `?gameId=`, `?cheats=1` (show the RIG button in production builds; always on in `dev`).
+
+## Folders
+
+Sources only in `src/assets` and `src/audio`, no code: `src/assets/<sheet>/` holds the images of each Pixi sheet
+(`loading` the loading-bar frame, `ui` the control bar, `stage` the PSD layers, `signs` the marquee) and `npm run atlas`
+packs them; `src/audio/` holds the sounds and their spec and `npm run audio` builds the sprite. Build tools live in
+`scripts/`, the asset and sound code in `src/resources/`. Generated outputs are in `public/assets`.
 
 ## Architecture in one breath
 
@@ -45,11 +56,11 @@ panel/         PanelView (reels + base-game hooks) · ReelView · SymbolView (+S
 bonus/         BonusBoardView — the 5x4 hold & spin board and every bonus presentation hook
 views/         PotsView (3 pots on the roof) · JackpotsView (4 plaques) · FxLayer (trails between views) · WinPresenter (tiered celebration) ·
                BonusPopups (BonusIntroView, TotalWinView) · BackgroundView
-ui/            UIView (Gannicus control bar + Bonus Buy popup + Golden Bet toggle + RIG) · GameRules (HTML)
+ui/            UIView (the game's own copy of the kit control bar: no black bar, BonusBetButton, BuyPopup, faint RIG chip) ·
+               BuyPopup (picture cards + confirm) · InfoPopup + HistoryView + GameRules (Paytable / Features / Rules / History, styles in infoStyle.ts)
 server/        Connector (rejects on failure) · types (wire contract mirror)
 features/game.ts   symbols, bonus metadata, mode prices — presentation + rules text only
-assets/assets.ts   manifest + two load phases through standard Pixi loaders
-audio/         AudioManager + sounds catalog (still the Gannicus sound set)
+resources/     assets.ts (manifest + two load phases through standard Pixi loaders) · stageArt.ts (generated) · sounds.ts · AudioManager.ts
 ```
 
 ### The flow
@@ -71,8 +82,8 @@ triggering request only; respins take no bet and pay on the last one.
 
 ### Request modes
 
-The engine's `rig` field carries the mode: a `rigData` key (dev cheats), `"bet"` (Golden
-Bet) or `"buy"` / `"buy:<1-3>"` (Bonus Buy). `ctx.mode` is a one-shot set by Idle;
+The engine's `rig` field carries the mode: a `rigData` key (dev cheats), `"bet"` (Bonus
+Bet) or `"buy:<1-3>"` (Bonus Buy: the player picks the bonus; there is no random buy). `ctx.mode` is a one-shot set by Idle;
 `ctx.goldenBet` is the standing toggle; `ctx.nextMode` resolves them. The display debit is
 `costOfMode(mode) × bet` (`features/game.ts` mirrors `goldenBet.cost` / `buy.cost`, which
 /init does not carry).
@@ -99,54 +110,90 @@ Bet) or `"buy"` / `"buy:<1-3>"` (Bonus Buy). `ctx.mode` is a one-shot set by Idl
 - **No `setTimeout`** — all delays go through gsap (`util/timing.ts`).
 - **Money**: `util/format.ts` (`fmt` for Text — the UI readouts AND coin faces; `fmtPlain` for the bitmap win font).
 - **Assets**: Spine rigs are `createSpine(key)`; frames `tex("main" | "ui", frame)`; everything is listed
-  in `assets/assets.ts`. Audio keys in `audio/sounds.ts`.
+  in `resources/assets.ts`. Audio keys in `resources/sounds.ts`.
 
 ## Art notes
 
-- **Theme: 3 Piggy Hall** (logo `logo_hall_b`) — a luxury Las Vegas VIP lounge with a jazz stage (background `bg_music_a`; bonus: the hall's concert stage `bg_stage_a`), in the style of the
+- **Theme: The Piggy Show** (logo rig `logo` built by the SlotPipeline animator from `Logo.psd`: `spine/src/build_logo.py`, units = export px, origin = plaque centre, `idle_logo1` 4 s → `idle_logo2` 2.8 s; placed at the PSD position `LOGO_AT` in GameScene) — a luxury Las Vegas VIP lounge with a jazz stage (backgrounds `art/gen/bg2/bg_main4_day` / `bg_bonus3_a`, mirrored on export: one lounge with the jazz stage on the right — daytime windows and no show lights in the main game, night with spotlights, neon and confetti in the bonus), in the style of the
   user's concept screen `art/style-ref/ref_full.jpg`.
   Generated in Scenario, cut into layers and **rigged in Spine by script**: `art/README.md` is the whole
   pipeline (`art/cut.py` → `art/rigs.py` → `art/build_static.py` → `art/font.py`), prompts in `art/prompts.py`,
   every Scenario output in `art/gen/`. Open a rig in the Spine editor: Import Data `public/assets/spine/<rig>.json`, images `art/spine/images/<rig>/`.
-- The new rigs keep the old rig **names, skins and animation names** (h1/h2/h3/hammer/axe/wild/chest, low_symbols
-  L1-L4, coins gold/red/blue/green/bonus_*/x, chest_red/blue/green pots, grand/major/minor/mini with a `value`
-  slot, big/mega/epic/total_win in/loop/out, logo idle_logo1/2), so the Spine code paths are unchanged.
-  `trail_fx` and `panel` are still the old drop's rigs.
+- **Stage art is the artist's layered PSDs** (reel frame + arch, the three bonus panels with title / stone, jackpot scoreboard,
+  multiplier plates, Column piggy banks, respin badge), exported by the art agent to
+  `C:/Projects/SlotPipeline/projects/3-piggy-pots/art/layers/ui-psd` (+ `manifest.json`). `python -I scripts/import-ui-psd.py`
+  writes the layers to `src/assets/stage/` (sheet `stage`, `npm run atlas stage`) and generates `src/resources/stageArt.ts` (`STAGE`: frames, centres,
+  text styles, geometry). Units there are EXPORT px from the reel-window centre; `views/stageSprite.ts` maps them to panel
+  units (`STAGE_UNIT` = 118 x 5 / window width) and builds the sprites / texts. Never copy manifest numbers into a view.
+  The artist's font (Phosphate) is not available: dynamic texts use `FONTS.text` at the artist's capital height.
+  Still old: the portrait jackpot plaques (`grand/major/minor/mini` rigs), `panel` rig unused.
+- **Symbols and win banners are the artist's final Spine exports** (2026-12-09), imported with
+  `python scripts/import-final-rigs.py <symbols folder> <wins folder>` (lowercase file names; the exports are premultiplied,
+  the script un-premultiplies the pages and writes `pma:false`). One rig per symbol
+  (`h1_boss`, `h2_limo`, `h3_watch`, `champagne`, `dice`, `hearts`, `diamonds`, `spades`, `clubs`, `wild`, `piggy_bank`,
+  `coin`, `scatter_red/blue/green`), animations `idle` (a still pose) / `land` / `match`; banners `big/mega/epic/total_win`
+  with `in` / `loop` / `out`. The portrait jackpot plaques and `panel` are still the scripted / old rigs;
+  the scripted symbol and win rigs they replaced are in `_obsolete/spine-scripted/`.
+- **Pots (`chest_blue` / `chest_red` / `chest_green`)** are layered skeletal rigs built from `Render-Sketch-Game-Pig.psd` (2026-12-09) by the
+  SlotPipeline agents: parts, builder (`spine/src/build_collectors.py`) and handoffs in `C:\Projects\SlotPipeline\projects\3-piggy-pots`.
+  Do NOT copy the pigs from `art/rigs.py` over them. The previous rigs and layout are in `_obsolete/collectors-before-psd/`.
 - Only coins, scatters (chips) and the wild glow when they land; the other symbols land without a glow.
-- Reel / bonus symbols have NO idle loop: they rest in the setup pose and play only `impact` (land) and `match`
-  (`SymbolView.rest()`, `addEmptyAnimation` back to setup). Pigs, jackpots, logo and banners keep their idles.
-- The coin collect sends the coins one by one (`COIN_INTERVAL_S` in StateCollectCoins), the win readout climbing per
-  coin; a quick stop sends the rest together at quick speed. The pig collectors are drawn BEHIND the panel; when a bonus triggers, its pig climbs straight to the top level (`PotView.celebrate`) and drops back to level 1 after the bonus.
-- Landscape layout: the reel window spans `WINDOW_TOP..WINDOW_BOTTOM` (GameScene) — as big as the height allows; the logo and jackpot
-  column shrink to fit beside it. Bonus board: only the bonus title (COLUMN / COLLECT / MULTY) above the grid, the column heads
-  (collectors / multipliers) and the state line on the frame base below it. Win amounts are drawn 50 % larger than the kit's.
-- The Collect symbol C (rig `chest`, skins `empty` / `full` = the gold pig with a coin pile beside it, `pigbank_pile_b`) switches to
-  `full` after its collect (StateCollectCoins). Collected coins hide their values while they fly; StateWin's cleanup puts them back.
+- Reel / bonus symbols rest in the setup pose and play only `land` and `match` (`SymbolView.rest()`).
+  Pigs, jackpots, logo and banners keep their idles.
+- The coin collect sends the coins one after another as gold `FxLayer.comet()`s (the next leaves when the previous hits), the win readout climbing per
+  coin; a quick stop sends the rest together at quick speed. The pig collectors are drawn IN FRONT of the panel, their counters on the top bar of the reel frame; when a bonus triggers, its pig climbs straight to the top level (`PotView.celebrate`) and drops back to level 1 after the bonus.
+- Landscape layout follows the PSD (GameScene): its canvas fitted to the stage height puts the reel window top at y -211; the panel
+  shrinks about that top (to ~95 %) until the frame's tray clears the control bar (`BAR_TOP`). Scoreboard and respin badge stand at
+  their PSD places relative to the panel; on a narrow window the scoreboard shrinks towards the frame. Portrait: window + frame walls
+  fill the width, plaque rigs in a row on top, respin badge right of the title arch. The bonus board uses the panel's scale and
+  position: title arch above the window, the column heads (Multy plates / Column piggy banks) on the tray below it, no state line.
+  Win amounts are drawn 50 % larger than the kit's.
+- The Collect symbol C (`piggy_bank`) has one look (its rig has no `full` skin, so the switch after a collect is a no-op). Collected coins hide their values while they fly; StateWin's cleanup puts them back.
   the Multy collect symbol takes the coins one by one (`COLLECT_INTERVAL_S`), all at once after a slam stop.
 - The win loop starts `WIN_LOOP_DELAY_S` (1 s) after the round's win presentation; a new spin cancels it.
-- Respin counter: `decrementSpins()` when a respin starts; the first coin that lands puts it back to `BONUS_RESPINS` (`board.respinReset`);
+- Respin counter: `decrementSpins()` when a respin starts (before the request); a coin that stops puts it back to `BONUS_RESPINS` once its `land` animation has played (`board.respinReset`);
   the server's `spinsLeft` is applied after each step. A failed respin restores the count before the retry.
 - Bonus board: thin gold cell grid IN FRONT of the coins with stronger reel dividers; no running TOTAL is shown in any bonus; coins are 14 % larger than on the reels; a spinning cell
-  shows the bonus's casino chip as a 5 % tease (`CHIP_CHANCE` in CellRoller, frames `chip-1..3`). Column bonus: a golden piggy bank
-  under each reel (small until its column is collected, then it grows with a shake and its value pops in) (`pigbank-empty` / `pigbank-full` after its column is collected, the amount on it) and a pink light behind every column.
-- Every rig draws its art in a slot named `base`; `SymbolView` measures only that slot (`spineFit`) and fits it
-  onto the box its static frame (`symbols-*`) occupies in a cell. A new symbol needs an `ART` entry and nothing else.
-- Panel geometry is in art pixels: base cell 118x110 (`panelFront`), bonus cell 121x112 (`panelBonus1`); both
-  frames are the generated FRAME stretched onto the window (`FRONT_OFFSET` = the window centre from build_static.py).
+  shows the bonus's casino chip as a 5 % tease (`CHIP_CHANCE` in CellRoller). Column bonus: the artist's piggy bank
+  under each reel (the empty look until its column is collected, then the full look, drawn at `FULL_SCALE` and `FULL_DROP` lower so it clears the bottom-row coin, grows in with a shake and its amount pops in) and a pink light behind every column.
+- The symbol rigs share one scale and origin (a high tile is 1024 units wide), so `SymbolView` draws them all at
+  `RIG_SCALE`; coins and scatters get `COIN_BOOST` on top. A new symbol needs an `ART` entry and nothing else.
+- The `coin` rig's skin follows its value (`SymbolView.setValue`): `default` plain, `normal` with the value plate
+  (the amount is drawn on it), `grand/major/minor/mini` with the jackpot name as art (no text). The bonus-board
+  specials are the scatter rigs with the value over the middle.
+- Stills (bonus-board spinning cells, rules page) are rendered from the rigs: `SymbolView.still(renderer, id)`.
+  The intro cards use high-resolution scatter stills (`textures/introCoin1..3.webp`, `python -I scripts/import-intro-coins.py <Symbols.psd>`).
+- Win banners: the amount is drawn per rig at `amountY` (WinPresenter) / `AMOUNT_Y` (TotalWinView), in rig units.
+- Panel geometry is in art pixels: one cell is 118 x 105.3 (`SYMBOL_W`, `SYMBOL_H` from the artist's 1103.25 x 787.5 window), uniform
+  columns and rows centred on the window (the artist's dividers are ~1 px off; ignored), the same for the base panel and the bonus board.
+  The reel mask is exactly the window; `panel_bg` is drawn 3 px larger under the frame. `SYMBOL_SCALE` = 1.01 (a 2-3 px gap between two
+  high tiles) x 0.97 (3 % smaller, the user's request).
+  The bonus board draws its own cell grid (`buildCellGrid`), not the artist's `grid.png` (uneven rows).
+- Jackpot scoreboard (landscape): the row glows are hidden at rest and light up only when a coin of that jackpot lands (`celebrate`), then fade out.
 - Symbol map: H1 boss pig tile, H2 limousine, H3 diamond watch, H4 champagne, H5 dice, L1-L4 heart/diamond/spade/club,
-  W WILD badge, QH plain gold coin, C golden piggy bank (`pigbank_a`), S1 pink / S2 blue / S3 green casino chip (with its gem). Lows are
-  30 % smaller than highs. Pots = the three pig hosts, each in 3 looks (levels at 10 / 25 scatters): stage outfit (level 1),
-  the reference look (level 2), superstar / diva / kingpin (level 3), (no chips on the counters):
-  chest_blue Elvis (Collect, blue chips), chest_red showgirl (Column, middle, pink chips), chest_green boss (Multy, green chips). Bonus chips: bonus_wolf blue (Collect coin),
-  bonus_bull green (Multy collect), bonus_raven / x pink (Column multiplier).
+  W WILD badge, QH gold pig coin, C pink piggy bank, S1 red / S2 blue / S3 green gem coin. Pots = the three pig hosts,
+  each in 3 looks (levels at 10 / 25 scatters): chest_blue Elvis (Collect), chest_red showgirl (Column, middle),
+  chest_green boss (Multy). Bonus board: blue gem coin = Collect coin, green = Multy collect, red = Column multiplier.
 - **Jackpots are named coin values**, not a separate mechanic: `JACKPOTS` in `features/game.ts`
   (GRAND 500x, MAJOR 200x, MINOR 100x, MINI 50x). `ctx.coinText(value)` returns the name for those
   values on ANY coin (base game and bonus board); `ctx.amountText` never does (collector heads, totals).
   The plaques show value × bet and celebrate when such a coin lands.
-- Atlases are straight alpha (`pma:false`), pages are webp.
+- Every atlas is straight alpha (`pma:false`). Pages are webp.
+- A scatter flies to its pig as `FxLayer.comet()` in the bonus's tint: a sparkle trail, then a burst of sparks (no ring). The base-game coin collect and the bonus-board flights (Multy collect, column multipliers) use the same comet; the `trail_fx` rig is retired (`_obsolete/spine-scripted/`).
+- Bonus respin: the cells stop row by row (top row left → right, then the next row); a coin that stops plays `land` then `match` (`SymbolView.landThenMatch`).
+- Bonus intro popup: the marquee sign `introSign` + `introSignLights` (sheet `signs`: `python art/signs.py` writes `src/assets/signs/`, then `npm run atlas signs`; from the Scenario pair in `art/gen/signs`: bulbs off / on, widened by tiling one bulb period); `MarqueeLights` lights the bulbs one by one (chase, blink, pulse). Bulb positions: `src/views/signData.ts` (generated).
+- Bonus-board chips (Collect / Multy collect / Column multiplier) show their value under the gem (`CHIP_VALUE_Y`).
+- Bonus intro popup (`BonusIntroView`): the sign drops in from above with a bounce; the upper half is a picture of the mechanic built from the live art (`demo(type)`: coins / chips with example multiples, the Column bank, the Multy plates, a crossed-out low coin for Collect), popping in piece by piece; the lower half is the text area, where the text takes the largest of `TEXT_SIZES` that fits `TEXT_AREA`.
+- Multy plates stand `MULT_DROP` export px below their PSD place (clear of the bottom-row coins) and change in a wave, left to right
+  (`MULT_WAVE_S` apart): each plate pops and its number drops in (`BonusBoardView.setColumnMultipliers`).
 - The pots' growth (levels 1-5) is decoration: the engine keeps no pot state and rolls each
   scatter's conversion chance independently.
+- Bonus Bet: `BonusBetButton` (orange disc + capsule in the spin/buy button style) carries its description ("{x}x BONUS CHANCE"); `x` is `/init` `bonusBet.bonusChanceMultiplier` (engine `getBonusBetInfo`), pushed through `ctx.setBonusBetChance` → `ui.setBonusBetChance`; without it the line reads "MORE BONUSES".
+- Bonus Buy cards are built in code from the current art (`ui/BonusCard.ts`): the PSD bonus title (`stage` `bonus/<name>/title`), the pot's pig rig in its top look (`idle3`, live in the popup) and the high-resolution special coin (`introCoin<type>`). The rules page renders the same cards as stills. Only the banner is a texture (`textures/buyBanner.webp`, from `art/cut/BONUS_BANNER.png`). The old `art/cut/CARD_*.png` are not used.
+- UIView, InfoPopup and HistoryView are now game-local (no longer re-exports of slot-kit); the kit still supplies the buttons, ListPopup, TextTitlePair, fmt, audio.
 - Paylines are drawn (40 lines).
+- Base-game tips rotate on the frame tray under the reels (`panel/TrayTips.ts`, as slot-odyssey's info board); a payline caption takes their place during the win loop.
+- Portrait jackpot plaques sit just above the pigs (`PotsView.top`), never closer than `PORTRAIT_TOP_MARGIN` to the screen top.
 - Headless preview (Linux, no Vite): `scripts/preview/build-client.sh` + `server.mjs` (real engine class) + `shoot.mjs`
   (`base|column|collect|multy`, any viewport). The stub server holds ONE engine state: run shots one at a time.
 
@@ -154,11 +201,16 @@ Bet) or `"buy"` / `"buy:<1-3>"` (Bonus Buy). `ctx.mode` is a one-shot set by Idl
 
 - The engine config has no `initPanel`: the launch grid is random pay symbols (can show a line).
 - `/init` resets the session to MAIN, so a bonus interrupted by a reload is lost server-side.
-- Music: the main theme is `art/audio/musicMain.wav` (the user's piggy-pots.wav) built into `public/assets/audio/audioSprite.mp3|json`
-  by `npm run audio` (scripts/build-audio.mjs: ffmpeg, Howler `sprite` JSON like the other games' audiosprite builds) and loaded with
-  the kit's `audio.loadSprite()` (slot-kit AudioManager sprite support — needs a kit release). Add more .wav files to art/audio to put
-  them in the same sprite. The other sounds are still the Gannicus set.
-- `Background3/4` and the old Viking frames still in `atlas/main` (`panelTall`, `bonusBg`, `multiplierBoard`,
-  payline images, `axe/sword` icons) are unused; the old rigs are in `_obsolete/`.
+- Sound: every sound is one region of the audiosprite (`npm run audio`), loaded behind the loading bar with the kit's `audio.loadSprite()`.
+  The sources and the spec are in `src/audio/` (`Piggy Casino - Sound Documentation (v3).xlsx`; all 49 sounds delivered 2026-12-09);
+  the catalog `resources/sounds.ts` uses the spec's names and every documented moment is wired. Loops = the spec's "Looping Sounds"
+  sheet (`SPRITE_SOUNDS`). Music: SND_Background (base) → SND_Bonus_Idle (bonus intro popup) → SND_Bonus_Background (respins) →
+  SND_Bonus_Summary (total win). In the bonus, plain coins land with SND_Bonus_CoinLand; in Column the coin that fills its column
+  plays SND_Bonus_Column_CoinLand. SND_Bonus_JackpotCollect plays as the plaques update, 0.4 s after the jackpot coin's land;
+  bonus respins play SND_Spin like the reels. No place for SND_Introduction_EntrySlide (the intro has no feature toggle). Win sounds:
+  < 1x Win1, count-up Win2 (< 5x) / Win3 with their End when the presentation cuts them, Big/Mega/Epic + End; every count-up runs
+  SND_CountUp and ends with SND_CountUpEnd.
+  Never call `audio.stopAll(key)` on a sprite key: it stops the whole sprite file, music included.
+- `Background3/4` and `textures/panelBack.jpg` are unused; the old rigs are in `_obsolete/`.
 - `prototype-old/` holds the earlier one-file prototype (not compiled); `public/assets/symbols` and
   `public/assets/bg` are its art (not loaded).

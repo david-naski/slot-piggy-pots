@@ -1,15 +1,14 @@
 /**
  * StateCollectCoins — the coin collect. Each chest (C) pays the sum of EVERY
  * coin in view (its own reel included), so the coins visibly fly into it: the
- * flight is the explanation of the rule. Coins leave one by one (all at once after a
- * quick stop) and the win readout climbs coin by coin up to each chest's server-paid `win`. Skipped when no chest paid. → Win.
+ * flight is the explanation of the rule. Each coin's comet leaves when the previous one
+ * hits (the rest all at once after a quick stop) and the win readout climbs coin by coin up to each chest's server-paid `win`. Skipped when no chest paid. → Win.
  */
 import { S } from "../StateMachine";
 import RoundState from "./RoundState";
-import { SFX } from "../../audio/sounds";
+import { SFX, playSingle } from "../../resources/sounds";
 
-/** Gap between two coins leaving for the chest (a quick stop sends the rest at once). */
-const COIN_INTERVAL_S = 0.18;
+const COMET_TINT = 0xffc83a;
 
 export default class StateCollectCoins extends RoundState {
   protected async run(): Promise<void> {
@@ -29,9 +28,9 @@ export default class StateCollectCoins extends RoundState {
       await panel.waitQuick(0.3);
       if (this.exited) return;
 
-      ctx.audio.play(SFX.collectBonus);
-      // The coins fly in ONE BY ONE (COIN_INTERVAL_S apart) and the win readout climbs with each
-      // arrival. A quick stop launches every coin still waiting at once, at quick speed.
+      ctx.audio.play(SFX.coinCollect);
+      // The coins fly in one after another and the win readout climbs with each arrival.
+      // A quick stop launches every coin still waiting at once, at quick speed.
       const to = panel.cellGlobal(chest);
       const total = coins.reduce((sum, c) => sum + c.value, 0) || 1;
       const bank = panel.symbolAt(chest);
@@ -40,15 +39,17 @@ export default class StateCollectCoins extends RoundState {
       for (const coin of coins) {
         // The coin's value leaves with it (it is back on the coin once the win presentation is over: StateWin).
         panel.symbolAt(coin)?.setValue("");
-        flights.push(
-          ctx.fx.trail(panel.cellGlobal(coin), to, "gold", panel.isQuick).then(() => {
-            if (this.exited) return;
-            banked += coin.value;
-            ctx.setWin(paid + (chest.win * banked) / total);
-            if (!panel.isQuick) bank?.land();
-          }),
-        );
-        if (!panel.isQuick) await panel.waitQuick(COIN_INTERVAL_S);
+        const flight = ctx.fx.comet(panel.cellGlobal(coin), to, COMET_TINT, panel.isQuick).then(() => {
+          if (this.exited) return;
+          banked += coin.value;
+          ctx.setWin(paid + (chest.win * banked) / total);
+          if (panel.isQuick) return;
+          bank?.land();
+          playSingle(SFX.countUpTick);
+        });
+        flights.push(flight);
+        // The long wait only stands in for "until a quick stop": the comet's hit comes first.
+        if (!panel.isQuick) await Promise.race([flight, panel.waitQuick(5)]);
         if (this.exited) return;
       }
       await Promise.all(flights);

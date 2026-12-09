@@ -13,10 +13,11 @@ import { S, type StateMachine } from "./StateMachine";
 import type { Connector } from "../server/Connector";
 import type { BaseSubResult, InitResponse, SpinResponse } from "../server/types";
 import { GameState } from "../server/types";
-import type { AudioManager } from "../audio/AudioManager";
-import { MUSIC } from "../audio/sounds";
-import { BONUS, BONUS_BUY_COST, GOLDEN_BET_COST, JACKPOTS, MODE_GOLDEN, REELS, ROWS, costOfMode, jackpotOfValue, type BonusType } from "../features/game";
+import type { AudioManager } from "../resources/AudioManager";
+import { MUSIC, SFX } from "../resources/sounds";
+import { BONUS_BUY_COST, GOLDEN_BET_COST, JACKPOTS, MODE_GOLDEN, REELS, ROWS, costOfMode, jackpotOfValue, type BonusType } from "../features/game";
 import { fmt } from "../util/format";
+import { wait } from "../util/timing";
 import type PanelView from "../panel/PanelView";
 import type { CoinLabel } from "../panel/PanelView";
 import type BonusBoardView from "../bonus/BonusBoardView";
@@ -27,6 +28,8 @@ import type JackpotsView from "../views/JackpotsView";
 import type FxLayer from "../views/FxLayer";
 import type WinPresenter from "../views/WinPresenter";
 import type { BonusIntroView, TotalWinView } from "../views/BonusPopups";
+
+const JACKPOT_COLLECT_DELAY_S = 0.4;
 
 export interface GameContextDeps {
   fsm: StateMachine;
@@ -50,8 +53,6 @@ export interface Autoplay {
   remaining: number;
   active: boolean;
 }
-
-export const TITLE_FRAME: Record<BonusType, string> = { 1: "bonusRaven", 2: "bonusWolf", 3: "bonusBull" };
 
 export default class GameContext {
   readonly fsm: StateMachine;
@@ -88,7 +89,7 @@ export default class GameContext {
   autoplay: Autoplay = { armed: 0, remaining: 0, active: false };
   /** Turbo toggle: every round quick-stops from its start. */
   turbo = false;
-  /** Golden Bet toggle: base spins are requested in mode "bet" and cost GOLDEN_BET_COST x bet. */
+  /** Bonus Bet toggle: base spins are requested in mode "bet" and cost GOLDEN_BET_COST x bet. */
   goldenBet = false;
   /** One-shot request mode for the NEXT spin (a rig key or a Bonus Buy); consumed by StateSpinning. */
   mode: string | null = null;
@@ -151,10 +152,16 @@ export default class GameContext {
 
   /** Jackpot coins landed: their plaques on the jackpot panel celebrate. */
   celebrateJackpots(values: number[]): void {
+    let landed = false;
     for (const v of values) {
       const jackpot = jackpotOfValue(v);
       if (jackpot) this.jackpots.celebrate(jackpot.key);
+      landed ||= !!jackpot;
     }
+    if (!landed) return;
+    this.audio.play(SFX.jackpotLand);
+    // The plaques update right after the coin has landed.
+    wait(JACKPOT_COLLECT_DELAY_S).then(() => this.audio.play(SFX.jackpotCollect));
   }
 
   // ── UI ────────────────────────────────────────────────────────────────────
@@ -166,6 +173,11 @@ export default class GameContext {
     this.ui.setCosts(GOLDEN_BET_COST * this.bet, BONUS_BUY_COST * this.bet);
     this.ui.setGoldenBet(this.goldenBet);
     this.jackpots.setValues(Object.fromEntries(JACKPOTS.map((j) => [j.key, fmt(j.multiplier * this.bet)])));
+  }
+
+  /** The Bonus Bet button's "Nx BONUS CHANCE" line; `times` comes from /init (a generic note when the engine sends none). */
+  setBonusBetChance(times: number | undefined): void {
+    this.ui.setBonusBetChance(times);
   }
 
   /** Show a win amount on the UI bar (0 clears it). */
@@ -254,8 +266,7 @@ export default class GameContext {
     this.panel.stopWinLoop();
     this.panel.visible = false;
     this.pots.visible = false;
-    this.board.open(type, TITLE_FRAME[type]);
-    this.board.setInfo(`${BONUS[type].name} Bonus`);
+    this.board.open(type);
     this.board.setSpinsLeft(spinsLeft);
     this.background.setBonus(true);
     this.audio.setMusic(MUSIC.bonus);

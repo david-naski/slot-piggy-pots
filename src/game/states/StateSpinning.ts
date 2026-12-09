@@ -3,7 +3,7 @@
  * immediately, the /spin request races the animation. → Stopping.
  *
  * The request mode rides the engine's `rig` field: a one-shot from Idle (a
- * Bonus Buy or a dev rig), else "bet" while the Golden Bet toggle is on. The
+ * Bonus Buy or a dev rig), else "bet" while the Bonus Bet toggle is on. The
  * debit matches what the engine will charge for that mode.
  *
  * A failed request rolls the debit back, puts the reels back on the last

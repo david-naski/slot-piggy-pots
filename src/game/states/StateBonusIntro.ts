@@ -7,8 +7,8 @@
 import type { State } from "../StateMachine";
 import { S } from "../StateMachine";
 import type GameContext from "../GameContext";
-import { TITLE_FRAME } from "../GameContext";
 import { BONUS, BONUS_RESPINS, isBonusType } from "../../features/game";
+import { MUSIC } from "../../resources/sounds";
 import TapWait from "./TapWait";
 
 const AUTO_CONTINUE_S = 3;
@@ -35,9 +35,10 @@ export default class StateBonusIntro implements State {
     ctx.ui.setBonusMode(true);
     ctx.ui.setMode("spinning");
     ctx.panel.stopWinLoop();
+    ctx.audio.setMusic(MUSIC.bonusIdle);
 
     const meta = BONUS[type];
-    await ctx.bonusIntro.show(TITLE_FRAME[type], `${meta.name} Bonus`, `${meta.blurb}\n\n${BONUS_RESPINS} respins — every new coin resets them.`);
+    await ctx.bonusIntro.show(type, `${meta.blurb}\n${BONUS_RESPINS} respins — every new coin resets them.`);
     if (this.exited) return;
 
     await this.tap.wait(ctx.autoplay.active || ctx.turbo ? AUTO_CONTINUE_S : null);

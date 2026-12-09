@@ -3,7 +3,7 @@
  * the audio load. Draws only what the small "loading" bundle carries.
  */
 import * as PIXI from "pixi.js";
-import { FONTS, tex, texture } from "../assets/assets";
+import { FONTS, tex, texture } from "../resources/assets";
 import type { Layout } from "../util/Layout";
 import type { Scene } from "./Scene";
 
@@ -31,7 +31,7 @@ export default class LoadingScene implements Scene {
     this.barMask.scale.x = 0.0001;
     bar.mask = this.barMask;
     const well = new PIXI.Graphics().roundRect(-BAR_W / 2 - 4, -BAR_H / 2 - 4, BAR_W + 8, BAR_H + 8, 6).fill({ color: 0x000000, alpha: 0.6 });
-    const frame = new PIXI.Sprite(tex("main", "loadingFrame"));
+    const frame = new PIXI.Sprite(tex("loading", "loadingFrame"));
     frame.anchor.set(0.5);
 
     this.percent = new PIXI.Text({

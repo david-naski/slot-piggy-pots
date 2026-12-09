@@ -4,7 +4,7 @@
  *
  *   npm run verify:engine [url] [rounds]      (default http://localhost:3000, 400)
  *
- * Every round (normal / Golden Bet / Bonus Buy / each rig) is checked for:
+ * Every round (normal / Bonus Bet / Bonus Buy / each rig) is checked for:
  *   base   panel 5x4 · one `base` sub-result · QH cells ↔ qhValues ·
  *          each chest pays (every coin in view) × bet ·
  *          Σ line wins + Σ collects = spinWin · roundWin = min(spinWin, cap) ·
@@ -170,14 +170,14 @@ async function round(rig, label) {
   balance = r.balance;
   if (rig && rig.startsWith("buy")) {
     check(r.state === "MAIN_TO_HOLD" && r.bought === true, "a buy always starts a bought bonus", { label });
-    if (rig.includes(":")) check(r.bonusType === Number(rig.split(":")[1]), "buy:<n> starts that bonus", { label });
+    check(r.bonusType === Number(rig.split(":")[1]), "buy:<n> starts that bonus", { label });
   }
   if (r.state === "MAIN_TO_HOLD") await playBonus(r, label);
 }
 
 const t0 = Date.now();
 for (const key of Object.keys(init.rigData ?? {})) await round(key, `rig:${key}`);
-for (const rig of ["buy", "buy:1", "buy:2", "buy:3"]) await round(rig, rig);
+for (const rig of ["buy:1", "buy:2", "buy:3"]) await round(rig, rig);
 for (let i = 0; i < ROUNDS; i++) await round(i % 4 === 3 ? "bet" : undefined, i % 4 === 3 ? "golden" : "normal");
 
 console.log(

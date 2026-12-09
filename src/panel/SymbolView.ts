@@ -1,41 +1,38 @@
 /**
- * SymbolView — one cell: a Spine rig per symbol id, plus the value label a
- * coin carries. Symbols are pooled PER TYPE (`SymbolPool`) so a rig is never
- * rebuilt when a reel cycles symbols.
+ * SymbolView — one cell: the artist's Spine rig for a symbol id, plus the value
+ * a coin carries. Symbols are pooled PER TYPE (`SymbolPool`).
  *
- * Engine symbol ids → art (Piggy Casino theme; rig/skin names are the Viking-era ones):
- *   H1 boss pig tile  H2 limousine  H3 diamond watch  H4 champagne  H5 dice
- *   L1 heart  L2 diamond  L3 spade  L4 club   W WILD badge
- *   QH pig-eared gold coin (carries a value)   C piggy bank (collects the coins)
- *   S1 pink heart coin / S2 blue sapphire coin / S3 green emerald coin (one per bonus)
- * Bonus-board only (never on the wire as panel ids) — casino chips (`bonus_*` skins):
- *   MULT pink chip (Column multiplier) · COLLECT_BLUE blue chip (Collect coin) ·
- *   COLLECT_GREEN green chip (Multy collect symbol).
- *
- * Placement is calibrated, not hand-tuned: every rig is measured once
- * (`spineFit`) and fitted onto the box its static atlas frame occupies in a
- * cell, so the Spine symbol sits exactly where the artist drew the still.
+ * Bonus-board only ids (never on the wire): MULT (Column multiplier),
+ * COLLECT_BLUE (Collect coin), COLLECT_GREEN (Multy collect symbol).
  */
 import * as PIXI from "pixi.js";
 import gsap from "gsap";
 import type { Spine } from "@esotericsoftware/spine-pixi-v8";
-import { createSpine, FONTS, sheet, type SpineKey } from "../assets/assets";
-import { COIN_SYMBOL, COLLECT_SYMBOL, WILD_SYMBOL, coinLabelColor } from "../features/game";
-import { fitTo, measureSpine, type Box } from "../util/spineFit";
+import { createSpine, FONTS, type SpineKey } from "../resources/assets";
+import { STAGE } from "../resources/stageArt";
+import { COIN_SYMBOL, COLLECT_SYMBOL, JACKPOTS, REELS, ROWS, WILD_SYMBOL, coinLabelColor } from "../features/game";
 
-/** One reel cell, in panel-art pixels (the reel window of `panelFront`). */
+/** One reel cell, in panel-art pixels; the height follows the artist's reel window. */
 export const SYMBOL_W = 118;
-export const SYMBOL_H = 110;
+export const SYMBOL_H = (SYMBOL_W * REELS * STAGE.window.h) / STAGE.window.w / ROWS;
 
-/** Symbols are drawn this much larger than their calibrated size, about the cell centre. */
-export const SYMBOL_SCALE = 1.05;
+/** Symbols relative to their rig size, about the cell centre: 1.01 leaves 2-3 px between two high tiles; 3 % smaller on top. */
+export const SYMBOL_SCALE = 1.01 * 0.97;
 
-/** The static symbol frames are drawn on a 367x348 canvas that maps onto one cell. */
-const FRAME_CANVAS_W = 367;
-const FRAME_TO_CELL = SYMBOL_W / FRAME_CANVAS_W;
+/** Rig units → cell pixels. The rigs share one scale and origin: a high tile is 1024 units wide. */
+const RIG_SCALE = 0.1;
+/** Coins and scatters are drawn larger than the artist's relative size so a value stays readable. */
+const COIN_BOOST = 1.4;
+/** The coin's value plate, in rig units below the coin centre. */
+const PLATE_Y = 228;
+const PLATE_W = 420;
+/** A chip's value sits under its gem, in rig units below the centre. */
+const CHIP_VALUE_Y = 120;
 
 /** Colour of an ordinary coin amount (jackpot names have their own). */
 const VALUE_FILL = 0xfff6c9;
+/** Values are drawn at 1 / VALUE_RES their font size, so they stay sharp on a scaled-up coin. */
+const VALUE_RES = 2;
 
 export const COLLECT_BLUE = "COLLECT_BLUE";
 export const COLLECT_GREEN = "COLLECT_GREEN";
@@ -43,76 +40,38 @@ export const MULT_COIN = "MULT";
 
 interface SymbolArt {
   rig: SpineKey;
-  skin?: string;
-  /** Static atlas frame used as the placement target. */
-  frame: string;
-  /** Win animation when it is not "match". */
-  match?: string;
-  /** Shows a value label. */
-  coin?: boolean;
-  /** Place the rig by these slots only (see `measureSpine`). */
-  measure?: RegExp;
-  /** Fit onto a cell-centred box of this size instead of onto `frame`. */
-  box?: { width: number; height: number };
-  /** Landing animation when it is not "impact". */
-  land?: string;
+  scale?: number;
+  /** Where the value sits: on the coin rig's plate, or under the gem of a chip. */
+  value?: "plate" | "centre";
 }
 
-/**
- * The bonus specials are an animal on a board plaque that fills the cell. Their
- * skins carry glows thousands of units away, so they are placed by the plaque alone.
- */
-const PLAQUE_BOX = { width: 100, height: 100 };
-
-/**
- * Every skin of the coins rig is the same disc, so they all take the gold
- * coin still as their target (the scatter stills are trimmed tighter and
- * would shrink them).
- */
-const COIN_FRAME = "symbols-qh";
-
 const ART: Record<string, SymbolArt> = {
-  H1: { rig: "h1", frame: "symbols-H1" },
-  H2: { rig: "h2", frame: "symbols-H2" },
-  H3: { rig: "h3", frame: "symbols-H3" },
-  H4: { rig: "hammer", frame: "symbols-H4" },
-  H5: { rig: "axe", frame: "symbols-H5" },
-  L1: { rig: "lows", skin: "L1", frame: "symbols-L1" },
-  L2: { rig: "lows", skin: "L2", frame: "symbols-L2" },
-  L3: { rig: "lows", skin: "L3", frame: "symbols-L3" },
-  L4: { rig: "lows", skin: "L4", frame: "symbols-L4" },
-  [WILD_SYMBOL]: { rig: "wild", frame: "symbols-wild" },
-  [COLLECT_SYMBOL]: { rig: "chest", skin: "empty", frame: "symbols-chest", match: "match1" },
-  [COIN_SYMBOL]: { rig: "coins", skin: "gold", frame: COIN_FRAME, coin: true },
-  // Base-game scatters: the red / blue / green coin skins (raven / wolf / bull).
-  S1: { rig: "coins", skin: "red", frame: COIN_FRAME },
-  S2: { rig: "coins", skin: "blue", frame: COIN_FRAME },
-  S3: { rig: "coins", skin: "green", frame: COIN_FRAME },
-  // Bonus-board specials: the casino chips (blue Elvis chip = Collect coin, green Boss chip = Multy collect, pink chip = Column multiplier).
-  [COLLECT_BLUE]: { rig: "coins", skin: "bonus_wolf", frame: COIN_FRAME, coin: true, box: PLAQUE_BOX, land: "transitionWolf" },
-  [COLLECT_GREEN]: { rig: "coins", skin: "bonus_bull", frame: COIN_FRAME, coin: true, box: PLAQUE_BOX, land: "transitionBull" },
-  [MULT_COIN]: { rig: "coins", skin: "bonus_raven", frame: COIN_FRAME, coin: true, box: PLAQUE_BOX },
+  H1: { rig: "h1" },
+  H2: { rig: "h2" },
+  H3: { rig: "h3" },
+  H4: { rig: "champagne" },
+  H5: { rig: "dice" },
+  L1: { rig: "hearts" },
+  L2: { rig: "diamonds" },
+  L3: { rig: "spades" },
+  L4: { rig: "clubs" },
+  [WILD_SYMBOL]: { rig: "wild" },
+  [COLLECT_SYMBOL]: { rig: "piggyBank" },
+  [COIN_SYMBOL]: { rig: "coin", scale: COIN_BOOST, value: "plate" },
+  S1: { rig: "scatterRed", scale: COIN_BOOST },
+  S2: { rig: "scatterBlue", scale: COIN_BOOST },
+  S3: { rig: "scatterGreen", scale: COIN_BOOST },
+  [COLLECT_BLUE]: { rig: "scatterBlue", scale: COIN_BOOST, value: "centre" },
+  [COLLECT_GREEN]: { rig: "scatterGreen", scale: COIN_BOOST, value: "centre" },
+  [MULT_COIN]: { rig: "scatterRed", scale: COIN_BOOST, value: "centre" },
 };
 /** Unknown ids never crash: render a low symbol and log once. */
 const FALLBACK = "L4";
 const warned = new Set<string>();
 
-/** Per-type placement, measured once. */
-const fits = new Map<string, { scale: number; x: number; y: number }>();
-
-/** Where the static frame sits in a cell (cell-centred coordinates). */
-function targetBox(frame: string): Box {
-  const data = sheet("main").data.frames[frame];
-  const src = data.sourceSize ?? { w: data.frame.w, h: data.frame.h };
-  const sss = data.spriteSourceSize ?? { x: 0, y: 0, w: data.frame.w, h: data.frame.h };
-  // Frames drawn on a larger canvas than the standard one (coin, chest, wild) are centred on the cell too.
-  return {
-    x: (sss.x - src.w / 2) * FRAME_TO_CELL,
-    y: (sss.y - src.h / 2) * FRAME_TO_CELL,
-    width: data.frame.w * FRAME_TO_CELL,
-    height: data.frame.h * FRAME_TO_CELL,
-  };
-}
+const stills = new Map<string, PIXI.Texture>();
+/** The box a still covers, centred on the cell: room for what pokes out of it. */
+export const STILL_FRAME = new PIXI.Rectangle(-75, -75, 150, 150);
 
 export interface SymbolHome {
   parent: PIXI.Container;
@@ -124,10 +83,8 @@ export class SymbolView extends PIXI.Container {
   readonly type: string;
   readonly isCoin: boolean;
   private readonly spine: Spine;
-  private readonly matchAnimation: string;
-  private readonly landAnimation: string;
-  /** The rig skin this symbol type starts in (restored when pooled). */
-  private readonly skin: string | undefined;
+  /** The coin rig switches skin with its value (plain / value plate / jackpot label). */
+  private readonly onPlate: boolean;
   private valueLabel: PIXI.Text | null = null;
   /** Where the symbol lives when it is not lifted above the dim layer for a win highlight. */
   home: SymbolHome | null = null;
@@ -143,16 +100,12 @@ export class SymbolView extends PIXI.Container {
       }
       art = ART[FALLBACK];
     }
-    this.isCoin = !!art.coin;
-    this.matchAnimation = art.match ?? "match";
-    this.landAnimation = art.land ?? "impact";
-    this.skin = art.skin;
+    this.isCoin = !!art.value;
+    this.onPlate = art.value === "plate";
 
     this.spine = createSpine(art.rig);
-    if (art.skin) {
-      this.spine.skeleton.setSkinByName(art.skin);
-      this.spine.skeleton.setSlotsToSetupPose();
-    }
+    const scale = RIG_SCALE * (art.scale ?? 1) * SYMBOL_SCALE;
+    this.spine.scale.set(scale);
     this.spine.state.addListener({
       complete: (entry) => {
         if (entry.animation) this.emit(`anim:${entry.animation.name}`);
@@ -160,37 +113,23 @@ export class SymbolView extends PIXI.Container {
     });
     this.addChild(this.spine);
     this.rest();
-    this.place(type, art);
-
-    if (art.coin) {
+    if (art.value) {
       this.valueLabel = new PIXI.Text({
         text: "",
         style: {
           fontFamily: FONTS.text,
-          fontSize: 34,
+          fontSize: (this.onPlate ? 24 : 34) * VALUE_RES,
           fill: VALUE_FILL,
           align: "center",
-          stroke: { color: 0x5a2500, width: 6, join: "round" },
+          stroke: { color: 0x5a2500, width: (this.onPlate ? 4 : 6) * VALUE_RES, join: "round" },
         },
       });
       this.valueLabel.anchor.set(0.5);
+      this.valueLabel.scale.set(1 / VALUE_RES);
+      this.valueLabel.y = (this.onPlate ? PLATE_Y : CHIP_VALUE_Y) * scale;
       this.valueLabel.visible = false;
       this.addChild(this.valueLabel);
     }
-  }
-
-  private place(type: string, art: SymbolArt): void {
-    let fit = fits.get(type);
-    if (!fit) {
-      this.spine.state.apply(this.spine.skeleton);
-      // Every rig draws its art in the `base` slot; glows, flashes and sparkles around it never move the fit.
-      const measured = measureSpine(this.spine, art.measure ?? /^base$/);
-      const target = art.box ? { x: -art.box.width / 2, y: -art.box.height / 2, ...art.box } : targetBox(art.frame);
-      fit = measured ? fitTo(measured, target) : { scale: 0.05, x: 0, y: 0 };
-      fits.set(type, fit);
-    }
-    this.spine.scale.set(fit.scale * SYMBOL_SCALE);
-    this.spine.position.set(fit.x * SYMBOL_SCALE, fit.y * SYMBOL_SCALE);
   }
 
   // ── coin value ────────────────────────────────────────────────────────────
@@ -199,16 +138,19 @@ export class SymbolView extends PIXI.Container {
   setValue(text: string): void {
     const label = this.valueLabel;
     if (!label) return;
+    const jackpot = this.onPlate ? JACKPOTS.find((j) => j.name === text) : undefined;
+    if (this.onPlate) this.setSkin(jackpot ? jackpot.key : text ? "normal" : "default");
     label.text = text;
     label.style.fill = coinLabelColor(text) ?? VALUE_FILL;
-    label.visible = text.length > 0;
-    // Long amounts shrink to stay on the coin.
-    label.scale.set(Math.min(1, (SYMBOL_W * 0.62) / Math.max(1, label.width / label.scale.x)));
+    // A jackpot coin shows the name as art.
+    label.visible = text.length > 0 && !jackpot;
+    const room = this.onPlate ? PLATE_W * this.spine.scale.x : SYMBOL_W * 0.62;
+    label.scale.set(Math.min(1 / VALUE_RES, room / Math.max(1, label.width / label.scale.x)));
   }
 
-  /** Swap the rig's look (e.g. the golden piggy bank → "full" once it has collected its coins). */
+  /** Swap the rig's skin; ignored when the rig has no such skin. */
   setSkin(name: string): void {
-    if (!this.spine.skeleton.data.findSkin(name)) return;
+    if (!this.spine.skeleton.data.findSkin(name) || this.spine.skeleton.skin?.name === name) return;
     this.spine.skeleton.setSkinByName(name);
     this.spine.skeleton.setSlotsToSetupPose();
     this.spine.state.apply(this.spine.skeleton);
@@ -225,10 +167,7 @@ export class SymbolView extends PIXI.Container {
 
   // ── animation ─────────────────────────────────────────────────────────────
 
-  /**
-   * At rest a symbol is still: no idle loop on the reels or the bonus board, only the
-   * land and match animations play (the rigs' `idle` is left unused on purpose).
-   */
+  /** At rest a symbol is still: only the land and match animations play. */
   rest(): void {
     this.spine.state.clearTracks();
     this.spine.skeleton.setToSetupPose();
@@ -236,15 +175,26 @@ export class SymbolView extends PIXI.Container {
 
   /** The impact as a reel (or a bonus coin) lands. */
   land(): void {
-    if (!this.spine.skeleton.data.findAnimation(this.landAnimation)) return;
-    this.spine.state.setAnimation(0, this.landAnimation, false);
+    this.spine.state.setAnimation(0, "land", false);
+    this.spine.state.addEmptyAnimation(0, 0.15, 0);
+  }
+
+  /** Length of the land animation, seconds. */
+  get landDuration(): number {
+    return this.spine.skeleton.data.findAnimation("land")?.duration ?? 0;
+  }
+
+  /** A bonus coin stops: the impact, then its highlight once. */
+  landThenMatch(): void {
+    this.spine.state.setAnimation(0, "land", false);
+    this.spine.state.addAnimation(0, "match", false, 0);
     this.spine.state.addEmptyAnimation(0, 0.15, 0);
   }
 
   /** Play the win highlight once; resolves when it completes (capped, shorter when quick). */
   playMatch(quick = false): Promise<void> {
     return new Promise((resolve) => {
-      const name = this.matchAnimation;
+      const name = "match";
       let done = false;
       const finish = (): void => {
         if (done) return;
@@ -259,9 +209,24 @@ export class SymbolView extends PIXI.Container {
     });
   }
 
+  /** The resting look as a texture (cached), for the places that need a plain sprite of a symbol. */
+  static still(renderer: PIXI.Renderer, type: string, value = ""): PIXI.Texture {
+    const key = value ? `${type}:${value}` : type;
+    let texture = stills.get(key);
+    if (!texture) {
+      const view = new SymbolView(type);
+      // a coin with a value (e.g. a jackpot name) shows that face
+      if (value) view.setValue(value);
+      view.spine.update(0);
+      texture = renderer.generateTexture({ target: view, frame: STILL_FRAME, resolution: 2 });
+      view.destroy({ children: true });
+      stills.set(key, texture);
+    }
+    return texture;
+  }
+
   /** Pool reset: a pristine symbol of this type. */
   resetForPool(): void {
-    if (this.skin) this.setSkin(this.skin);
     gsap.killTweensOf(this);
     gsap.killTweensOf(this.scale);
     this.visible = true;

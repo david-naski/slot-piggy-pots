@@ -5,10 +5,13 @@
  */
 import * as PIXI from "pixi.js";
 import type { Spine } from "@esotericsoftware/spine-pixi-v8";
-import { createSpine, FONTS, tex, texture } from "../assets/assets";
+import { createSpine, FONTS, introCoin, texture } from "../resources/assets";
 import { BONUS, POT_ORDER } from "../features/game";
 import type { Layout } from "../util/Layout";
 import type { Scene } from "./Scene";
+
+/** Width of a card coin, stage px. */
+const COIN_W = 190;
 
 export default class IntroScene implements Scene {
   readonly view = new PIXI.Container();
@@ -51,9 +54,9 @@ export default class IntroScene implements Scene {
     for (const type of POT_ORDER) {
       const meta = BONUS[type];
       const card = new PIXI.Container();
-      const coin = new PIXI.Sprite(tex("main", `symbols-sc${type}`));
+      const coin = new PIXI.Sprite(introCoin(type));
       coin.anchor.set(0.5);
-      coin.scale.set(0.8);
+      coin.scale.set(COIN_W / coin.texture.width);
       const name = text(`${meta.name} Bonus`, 44, meta.tint);
       name.y = 90;
       const blurb = text(meta.blurb.replace(/\n/g, " "), 26, 0xffffff);
@@ -90,18 +93,20 @@ export default class IntroScene implements Scene {
     const t = this.background.texture;
     this.background.scale.set(Math.max((l.halfWidth * 2) / t.width, (l.halfHeight * 2) / t.height));
     if (l.portrait) {
-      this.logo.scale.set(0.6);
+      this.logo.scale.set(0.86);
       this.logo.position.set(0, -620);
+      // Two cards side by side, the third centred below.
+      const k = Math.min(1.3, (l.halfWidth - 30) / 380);
       this.cards.forEach((card, i) => {
-        card.scale.set(1.05);
-        card.position.set(0, -330 + i * 330);
+        card.scale.set(k);
+        card.position.set(i < 2 ? (i - 0.5) * l.halfWidth : 0, i < 2 ? -280 : 230);
       });
       this.maxWin.scale.set(0.8);
       this.maxWin.position.set(0, 700);
       this.tap.scale.set(1.2);
       this.tap.position.set(0, 840);
     } else {
-      this.logo.scale.set(0.36);
+      this.logo.scale.set(0.52);
       this.logo.position.set(0, -330);
       this.cards.forEach((card, i) => {
         card.scale.set(1);

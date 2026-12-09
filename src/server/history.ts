@@ -37,7 +37,7 @@ export interface HistoryRound {
   ids: string[];
   createdAt: number;
   bet: number;
-  /** What the round cost (bet, Golden Bet or Bonus Buy price). */
+  /** What the round cost (bet, Bonus Bet or Bonus Buy price). */
   price: number;
   win: number;
   /** Request mode that replays the opening spin's presentation: null, "bet" or "buy". */

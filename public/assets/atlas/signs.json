@@ -1,0 +1,54 @@
+{
+ "frames": {
+  "introSign": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 1221,
+    "h": 785
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 5,
+    "y": 1,
+    "w": 1221,
+    "h": 785
+   },
+   "sourceSize": {
+    "w": 1228,
+    "h": 791
+   }
+  },
+  "introSignLights": {
+   "frame": {
+    "x": 0,
+    "y": 789,
+    "w": 1188,
+    "h": 727
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 21,
+    "y": 16,
+    "w": 1188,
+    "h": 727
+   },
+   "sourceSize": {
+    "w": 1228,
+    "h": 791
+   }
+  }
+ },
+ "meta": {
+  "app": "build-atlas",
+  "image": "signs.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1228,
+   "h": 1516
+  },
+  "scale": "1"
+ }
+}

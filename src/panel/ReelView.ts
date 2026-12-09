@@ -53,10 +53,7 @@ export class ReelView extends PIXI.Container {
     this.pending = null;
     for (const s of this.symbols) this.pool.release(s);
     this.content.y = 0;
-    const feeder = this.pool.acquire(randomFillerType());
-    feeder.y = this.yFor(-1);
-    this.content.addChild(feeder);
-    this.symbols = [feeder];
+    this.symbols = [this.addFeeder(false)];
     for (let r = 0; r < this.rows; r++) {
       const s = this.pool.acquire(data[r] ?? randomFillerType());
       s.y = this.yFor(r);
@@ -64,6 +61,15 @@ export class ReelView extends PIXI.Container {
       this.content.addChild(s);
       this.symbols.push(s);
     }
+  }
+
+  /** The feeder is hidden at rest: its art overhangs the cell and would show above the top row. */
+  private addFeeder(visible: boolean): SymbolView {
+    const feeder = this.pool.acquire(randomFillerType());
+    feeder.y = this.yFor(-1);
+    feeder.visible = visible;
+    this.content.addChild(feeder);
+    return feeder;
   }
 
   symbolAt(row: number): SymbolView | undefined {
@@ -83,7 +89,16 @@ export class ReelView extends PIXI.Container {
   }
 
   private step(duration: number, ease: string, delay = 0): void {
-    this.stepTween = gsap.to(this.content, { y: SYMBOL_H, duration, ease, delay, onComplete: () => this.onStep() });
+    this.stepTween = gsap.to(this.content, {
+      y: SYMBOL_H,
+      duration,
+      ease,
+      delay,
+      onStart: () => {
+        this.symbols[0].visible = true;
+      },
+      onComplete: () => this.onStep(),
+    });
   }
 
   private onStep(): void {
@@ -91,10 +106,7 @@ export class ReelView extends PIXI.Container {
     for (const s of this.symbols) s.y += SYMBOL_H;
     const bottom = this.symbols.pop();
     if (bottom) this.pool.release(bottom);
-    const feeder = this.pool.acquire(randomFillerType());
-    feeder.y = this.yFor(-1);
-    this.content.addChild(feeder);
-    this.symbols.unshift(feeder);
+    this.symbols.unshift(this.addFeeder(true));
 
     if (this.pending) {
       this.land();
@@ -144,7 +156,7 @@ export class ReelView extends PIXI.Container {
     this.landTween = gsap.to(this.content, {
       y: travel,
       duration: p.quick ? STOP_QUICK_S : STOP_S,
-      ease: "back.out(0.6)",
+      ease: "power2.out",
       onComplete: () => {
         this.landTween = null;
         this.content.y = 0;
@@ -153,10 +165,7 @@ export class ReelView extends PIXI.Container {
           s.y = this.yFor(r);
           s.land();
         });
-        const feeder = this.pool.acquire(randomFillerType());
-        feeder.y = this.yFor(-1);
-        this.content.addChild(feeder);
-        this.symbols = [feeder, ...finals];
+        this.symbols = [this.addFeeder(false), ...finals];
         p.resolve();
       },
     });

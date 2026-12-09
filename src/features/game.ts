@@ -1,5 +1,5 @@
 /**
- * 3 Piggy Pots — the rules the client needs to PRESENT (never to decide).
+ * The Piggy Show — the rules the client needs to PRESENT (never to decide).
  *
  * The engine (C:\Projects\engine\src\engines\3-piggy-pots) is authoritative for
  * every outcome. This file names symbols and mirrors the few config numbers
@@ -10,7 +10,7 @@
  *                 every coin in view.
  *   3 BONUSES     hold & spin, one per scatter / pot: S1 Column, S2 Collect,
  *                 S3 Multy. A scatter in view may convert into its bonus.
- *   GOLDEN BET    costs 2x bet: richer reels, more scatters.
+ *   BONUS BET     costs 2x bet: richer reels, more scatters.
  *   BONUS BUY     costs 50x bet: starts a bonus directly.
  */
 
@@ -38,8 +38,6 @@ export interface BonusMeta {
   scatter: string;
   /** Legacy art key of this bonus (raven = pink showgirl, wolf = blue Elvis, bull = green boss). */
   animal: "raven" | "wolf" | "bull";
-  /** Trail / tint colour of this bonus' art. */
-  color: "red" | "blue" | "green";
   tint: number;
   /** One-line description for the intro popup and the rules page. */
   blurb: string;
@@ -51,7 +49,6 @@ export const BONUS: Record<BonusType, BonusMeta> = {
     name: "Column",
     scatter: "S1",
     animal: "raven",
-    color: "red",
     tint: 0xff5ab4,
     blurb: "Fill a column and its collector banks all four coins, freeing the cells.\nMultiplier symbols boost every coin on their column.",
   },
@@ -60,7 +57,6 @@ export const BONUS: Record<BonusType, BonusMeta> = {
     name: "Collect",
     scatter: "S2",
     animal: "wolf",
-    color: "blue",
     tint: 0x4db8ff,
     blurb: "The Collect coin swallows every coin on the board and frees the cells.\nEach Collect raises the coin value level.",
   },
@@ -69,7 +65,6 @@ export const BONUS: Record<BonusType, BonusMeta> = {
     name: "Multy",
     scatter: "S3",
     animal: "bull",
-    color: "green",
     tint: 0x66e04a,
     blurb: "Every spin each column draws its own multiplier for new coins.\nThe Collect symbol adds up the whole board and stays.",
   },
@@ -146,10 +141,10 @@ export const THEORETICAL_RTP = 0.9651;
 
 // ── request modes (sent in the `rig` field of /spin) ─────────────────────────
 export const MODE_GOLDEN = "bet";
-/** `"buy"` = random bonus, `"buy:2"` = that bonus. */
-export function buyMode(type: BonusType | null): string {
-  return type ? `buy:${type}` : "buy";
+export function buyMode(type: BonusType): string {
+  return `buy:${type}`;
 }
+/** A bare `"buy"` is the history replay's marker (the bought type is not in the history row). */
 export function isBuyMode(mode: string | null): boolean {
   return !!mode && /^buy(:[123])?$/.test(mode);
 }

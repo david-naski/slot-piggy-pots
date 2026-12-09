@@ -3,10 +3,201 @@
     "audioSprite.mp3"
   ],
   "sprite": {
-    "musicMain": [
+    "SND_Anticipation": [
       0,
-      77240,
-      true
+      8380
+    ],
+    "SND_Background": [
+      8750,
+      77240
+    ],
+    "SND_Bonus_Background": [
+      86250,
+      46090
+    ],
+    "SND_Bonus_CoinLand": [
+      132750,
+      2000
+    ],
+    "SND_Bonus_Column_CoinCollect": [
+      135000,
+      2500
+    ],
+    "SND_Bonus_Column_CoinLand": [
+      137750,
+      2000
+    ],
+    "SND_Bonus_Idle": [
+      140000,
+      15360
+    ],
+    "SND_Bonus_JackpotCollect": [
+      155750,
+      2500
+    ],
+    "SND_Bonus_JackpotLand": [
+      158500,
+      2000
+    ],
+    "SND_Bonus_MultiplierLand": [
+      160750,
+      2000
+    ],
+    "SND_Bonus_MultiplierTrigger": [
+      163000,
+      2500
+    ],
+    "SND_Bonus_Multy_MultiplierShoot": [
+      165750,
+      2000
+    ],
+    "SND_Bonus_Multy_MultiplierUpdate": [
+      168000,
+      2000
+    ],
+    "SND_Bonus_SpinCounterValueUpdate": [
+      170250,
+      2000
+    ],
+    "SND_Bonus_Summary": [
+      172500,
+      30980
+    ],
+    "SND_Bonus_Trigger": [
+      203750,
+      3500
+    ],
+    "SND_BonusCollect": [
+      207500,
+      3000
+    ],
+    "SND_BonusLand_CollectFeature": [
+      210750,
+      1500
+    ],
+    "SND_BonusLand_ColumnFeature": [
+      212500,
+      1500
+    ],
+    "SND_BonusLand_MultyFeature": [
+      214250,
+      1500
+    ],
+    "SND_BonusUpgrade_CollectFeature": [
+      216000,
+      3000
+    ],
+    "SND_BonusUpgrade_ColumnFeature": [
+      219250,
+      3000
+    ],
+    "SND_BonusUpgrade_MultyFeature": [
+      222500,
+      2500
+    ],
+    "SND_CountUp_SingleTick": [
+      225250,
+      500
+    ],
+    "SND_CountUp": [
+      226000,
+      3880
+    ],
+    "SND_CountUpEnd": [
+      230250,
+      1500
+    ],
+    "SND_CSL_Generic": [
+      232000,
+      500
+    ],
+    "SND_CSL_Spin": [
+      232750,
+      750
+    ],
+    "SND_CSL_Stop": [
+      233750,
+      500
+    ],
+    "SND_InstantCash_CoinLand": [
+      234500,
+      2000
+    ],
+    "SND_InstantCashCollect": [
+      236750,
+      2500
+    ],
+    "SND_InstantCashLand": [
+      239500,
+      2000
+    ],
+    "SND_Introduction_EntryButton": [
+      241750,
+      2500
+    ],
+    "SND_Introduction_EntrySlide": [
+      244500,
+      1500
+    ],
+    "SND_Spin": [
+      246250,
+      6000
+    ],
+    "SND_Stop": [
+      252500,
+      190
+    ],
+    "SND_WildLand": [
+      253000,
+      1500
+    ],
+    "SND_Win1": [
+      254750,
+      1000
+    ],
+    "SND_Win2": [
+      256000,
+      4250
+    ],
+    "SND_Win2End": [
+      260500,
+      1000
+    ],
+    "SND_Win3": [
+      261750,
+      6000
+    ],
+    "SND_Win3End": [
+      268000,
+      1750
+    ],
+    "SND_WinBig": [
+      270000,
+      12500
+    ],
+    "SND_WinBigEnd": [
+      282750,
+      2500
+    ],
+    "SND_WinEpic": [
+      285500,
+      23000
+    ],
+    "SND_WinEpicEnd": [
+      308750,
+      2500
+    ],
+    "SND_WinHighlight": [
+      311500,
+      2000
+    ],
+    "SND_WinMega": [
+      313750,
+      15500
+    ],
+    "SND_WinMegaEnd": [
+      329500,
+      2500
     ]
   }
 }

@@ -1,4 +1,4 @@
-"""Build every Piggy Pots Spine rig from the cut Scenario layers (art/cut) -> out/spine.
+"""Build every Piggy Show Spine rig from the cut Scenario layers (art/cut) -> out/spine.
 
 The rigs keep the contracts of the Viking rigs they replace (rig file names, skins,
 animation names, the jackpots' `value` bone), so the client's Spine code is unchanged.

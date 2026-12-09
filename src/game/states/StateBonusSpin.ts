@@ -135,9 +135,6 @@ export default class StateBonusSpin implements State {
     const step = bonus.step;
     const T = (v: number): string => ctx.coinText(v);
 
-    if (type === 2 && step.tier && step.tierRange) {
-      board.setInfo(`Level ${step.tier} — coins from ${multLabel(step.tierRange.min)}`);
-    }
     if (type === 3 && step.columnMultipliers) {
       board.setColumnMultipliers(
         step.columnMultipliers.map(multLabel),
@@ -195,7 +192,7 @@ export default class StateBonusSpin implements State {
 
     // Multy: the Collect symbol adds up the board and stays.
     if (step.collectSymbol) {
-      await board.addCollectSymbol({ ...step.collectSymbol, text: T(step.collectSymbol.value) }, COLLECT_GREEN, BONUS[3].color, this.quick);
+      await board.addCollectSymbol({ ...step.collectSymbol, text: T(step.collectSymbol.value) }, COLLECT_GREEN, BONUS[3].tint, this.quick);
     }
   }
 

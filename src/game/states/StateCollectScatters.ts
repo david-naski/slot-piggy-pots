@@ -9,7 +9,7 @@
 import { S } from "../StateMachine";
 import RoundState from "./RoundState";
 import { GameState, type Coordinate } from "../../server/types";
-import { SFX } from "../../audio/sounds";
+import { BONUS_UPGRADE, SFX } from "../../resources/sounds";
 import { BONUS, bonusOfScatter, isBonusType, type BonusType } from "../../features/game";
 
 export default class StateCollectScatters extends RoundState {
@@ -31,22 +31,27 @@ export default class StateCollectScatters extends RoundState {
       }),
     );
 
+    const triggers = data.state === GameState.MAIN_TO_HOLD && isBonusType(data.bonusType);
+    const anticipation = triggers && scatters.length ? ctx.audio.play(SFX.anticipation) : null;
     for (const s of scatters) {
       panel.spotlight([s]);
-      ctx.audio.play(SFX.wildBonus);
+      ctx.audio.play(SFX.bonusCollect);
       void panel.symbolAt(s)?.playMatch(panel.isQuick);
       await panel.waitQuick(0.45);
       if (this.exited) return;
-      await ctx.fx.trail(panel.cellGlobal(s), ctx.pots.targetGlobal(s.type), BONUS[s.type].color, panel.isQuick);
+      await ctx.fx.comet(panel.cellGlobal(s), ctx.pots.targetGlobal(s.type), BONUS[s.type].tint, panel.isQuick);
       if (this.exited) return;
       ctx.pots.collect(s.type);
+      ctx.audio.play(BONUS_UPGRADE[s.type]);
       panel.clearSpotlight();
       await panel.waitQuick(0.35);
       if (this.exited) return;
     }
 
-    if (data.state === GameState.MAIN_TO_HOLD && isBonusType(data.bonusType)) {
-      ctx.audio.play(SFX.freeSpinPopup);
+    anticipation?.stop();
+    if (triggers && isBonusType(data.bonusType)) {
+      ctx.audio.play(SFX.bonusTrigger);
+      ctx.audio.play(BONUS_UPGRADE[data.bonusType]);
       await ctx.pots.celebrate(data.bonusType, panel.isQuick);
       if (this.exited) return;
     }

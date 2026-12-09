@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Piggy Show — game presentation</title>
+<style>
+  @font-face { font-family: "Lilita"; src: url("../public/assets/fonts/LilitaOne-Regular.ttf"); }
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #12040f; font-family: "Segoe UI", Arial, sans-serif; color: #f6e9f2; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide {
+    width: 1280px; height: 720px; position: relative; overflow: hidden; page-break-after: always; break-after: page;
+    background: radial-gradient(1200px 700px at 30% 0%, #4a1250 0%, #2a0830 45%, #140412 100%);
+    padding: 54px 64px 48px;
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  h1, h2, .num, .tile b, .tag { font-family: "Lilita", "Segoe UI", sans-serif; font-weight: 400; }
+  h2 { font-size: 44px; line-height: 1.05; color: #ffd45a; text-shadow: 0 3px 0 #5a1c05; letter-spacing: .5px; }
+  .kicker { font-size: 15px; letter-spacing: 3px; text-transform: uppercase; color: #ff8fd0; margin-bottom: 8px; font-weight: 600; }
+  p, li { font-size: 19px; line-height: 1.45; color: #f1dfee; }
+  ul { list-style: none; }
+  li { padding-left: 26px; position: relative; margin-bottom: 11px; }
+  li::before { content: ""; position: absolute; left: 0; top: 9px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #f2a91c 60%, #a35a06); }
+  li b, p b { color: #ffd45a; font-weight: 600; }
+  .shot { border-radius: 14px; border: 3px solid #e0a23a; box-shadow: 0 14px 40px rgba(0,0,0,.6), 0 0 0 1px #5a2a05; display: block; object-fit: cover; }
+  .row { display: flex; gap: 40px; align-items: center; margin-top: 26px; }
+  .col { flex: 1; min-width: 0; }
+  .foot { position: absolute; left: 64px; right: 64px; bottom: 20px; display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #a98aa6; }
+
+  /* cover */
+  .cover { padding: 0; }
+  .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  .cover .band { position: absolute; left: 0; right: 0; bottom: 0; height: 215px; background: linear-gradient(180deg, rgba(18,4,15,0) 0%, #12040f 20%, #12040f 100%); }
+  .cover .txt { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; }
+  .cover .txt .tag { font-size: 30px; color: #ffd45a; text-shadow: 0 3px 0 #5a1c05; }
+  .cover .txt p { font-size: 17px; letter-spacing: 3px; text-transform: uppercase; color: #f1dfee; margin-top: 8px; }
+
+  /* fact tiles */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .tile { background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border: 1px solid rgba(255,212,90,.45); border-radius: 12px; padding: 14px 16px; }
+  .tile b { display: block; font-size: 32px; color: #ffd45a; line-height: 1.05; }
+  .tile span { font-size: 14px; color: #e3cfe0; letter-spacing: .4px; }
+
+  /* three hosts */
+  .hosts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 18px; }
+  .host { border-radius: 12px; padding: 16px 18px; border: 1px solid; background: rgba(0,0,0,.28); }
+  .host h3 { font-family: "Lilita"; font-weight: 400; font-size: 26px; margin-bottom: 6px; }
+  .host p { font-size: 16px; line-height: 1.4; }
+  .blue { border-color: #4db8ff; } .blue h3 { color: #6cc6ff; }
+  .pink { border-color: #ff5ab4; } .pink h3 { color: #ff7cc4; }
+  .green { border-color: #66e04a; } .green h3 { color: #86ea6c; }
+
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 22px; }
+  .pair img { width: 100%; height: 372px; }
+  .under { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 22px; }
+  .under div { font-size: 18px; line-height: 1.4; color: #f1dfee; padding-left: 16px; border-left: 4px solid var(--c); }
+  .under b { color: #ffd45a; font-weight: 600; }
+
+  table { border-collapse: collapse; width: 100%; }
+  td { font-size: 16px; padding: 7px 0; border-bottom: 1px solid rgba(255,212,90,.22); color: #f1dfee; vertical-align: top; }
+  td:first-child { color: #c9a9c5; width: 44%; padding-right: 14px; }
+  td:last-child { font-weight: 600; }
+  .phones { display: flex; gap: 18px; justify-content: center; }
+  .phones img { height: 480px; width: auto; border-radius: 18px; }
+</style>
+</head>
+<body>
+
+<section class="slide cover">
+  <img src="img/intro.jpg" alt="">
+  <div class="band"></div>
+  <div class="txt">
+    <div class="tag">Three hosts. Three hold &amp; spin bonuses. Win up to 5,000x.</div>
+    <p>Game presentation &nbsp;·&nbsp; 5x4 video slot &nbsp;·&nbsp; 40 lines</p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">At a glance</div>
+  <h2>A Las Vegas cabaret, run by pigs</h2>
+  <div class="row">
+    <img class="shot" src="img/main.jpg" style="width: 660px; height: 371px;" alt="">
+    <div class="col">
+      <div class="tiles">
+        <div class="tile"><b>5 x 4</b><span>reels x rows, 40 fixed paylines</span></div>
+        <div class="tile"><b>5,000x</b><span>maximum win per round</span></div>
+        <div class="tile"><b>96.5%</b><span>RTP (88.5% variant available)</span></div>
+        <div class="tile"><b>3</b><span>hold &amp; spin bonuses</span></div>
+        <div class="tile"><b>4</b><span>jackpot coins, up to 500x</span></div>
+        <div class="tile"><b>2x / 50x</b><span>Bonus Bet / Bonus Buy</span></div>
+      </div>
+    </div>
+  </div>
+  <p style="margin-top: 26px; max-width: 1100px;">Classic line wins on a 5x4 grid, a <b>coin collect</b> feature in the base game, and three different hold &amp; spin bonuses, each hosted by its own pig and triggered by its own scatter.</p>
+  <div class="foot"><span>The Piggy Show</span><span>02</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">The cast</div>
+  <h2>Three hosts, three bonuses</h2>
+  <div class="row" style="align-items: flex-start;">
+    <img class="shot" src="img/cards.jpg" style="width: 560px; height: 334px;" alt="">
+    <div class="col">
+      <ul>
+        <li>Each host sits above the reels and <b>collects their own scatter</b>: blue, red or green gem coins.</li>
+        <li>Scatters fly to their host, who grows through three looks as the show heats up.</li>
+        <li>When a host's bonus triggers, that host takes the stage and the reels give way to a <b>5x4 hold &amp; spin board</b>.</li>
+        <li>All three bonuses start with <b>3 respins</b>; every new coin resets them.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="hosts">
+    <div class="host blue"><h3>Collect</h3><p>A Collect coin swallows the whole board and frees the cells, and coin values step up.</p></div>
+    <div class="host pink"><h3>Column</h3><p>Fill a column and its piggy bank takes all four coins. Multiplier chips boost the column.</p></div>
+    <div class="host green"><h3>Multy</h3><p>Every respin each column draws its own multiplier for the coins that land on it.</p></div>
+  </div>
+  <div class="foot"><span>The Piggy Show</span><span>03</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Base game</div>
+  <h2>Coins, the piggy bank and four jackpots</h2>
+  <div class="row">
+    <img class="shot" src="img/coins.jpg" style="width: 700px; height: 394px;" alt="">
+    <div class="col">
+      <ul>
+        <li><b>Gold pig coins</b> land with a cash value on their plate.</li>
+        <li>The pink <b>piggy bank</b> pays every coin in view: the coins fly in one by one while the win counts up.</li>
+        <li>Four coins carry a <b>jackpot name</b> instead of a number: Mini 50x, Minor 100x, Major 200x and <b>Grand 500x</b> the bet.</li>
+        <li>The jackpot board lights up when its coin lands.</li>
+        <li>Wild badge substitutes on all 40 lines.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>The Piggy Show</span><span>04</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker" style="color: #ff7cc4;">Bonus 1 · red scatter</div>
+  <h2>Column Bonus</h2>
+  <div class="pair">
+    <img class="shot" src="img/column-pop.jpg" alt="">
+    <img class="shot" src="img/column-board.jpg" alt="">
+  </div>
+  <div class="under" style="--c: #ff5ab4;">
+    <div>A <b>piggy bank</b> waits under each of the five columns.</div>
+    <div>Fill a column and its bank <b>takes all four coins</b>, freeing the cells for more.</div>
+    <div><b>Multiplier chips</b> boost every coin on their column before it is banked.</div>
+  </div>
+  <div class="foot"><span>The Piggy Show</span><span>05</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker" style="color: #6cc6ff;">Bonus 2 · blue scatter</div>
+  <h2>Collect Bonus</h2>
+  <div class="pair">
+    <img class="shot" src="img/collect-pop.jpg" alt="">
+    <img class="shot" src="img/collect-board.jpg" alt="">
+  </div>
+  <div class="under" style="--c: #4db8ff;">
+    <div>The blue <b>Collect coin</b> swallows every coin on the board into itself.</div>
+    <div>The cells are <b>free again</b>, so the board can fill up more than once.</div>
+    <div>Each Collect <b>raises the coin value level</b>: the smallest values stop landing.</div>
+  </div>
+  <div class="foot"><span>The Piggy Show</span><span>06</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker" style="color: #86ea6c;">Bonus 3 · green scatter</div>
+  <h2>Multy Bonus</h2>
+  <div class="pair">
+    <img class="shot" src="img/multy-pop.jpg" alt="">
+    <img class="shot" src="img/multy-board.jpg" alt="">
+  </div>
+  <div class="under" style="--c: #66e04a;">
+    <div>Every respin, <b>each column draws a multiplier</b>; the plates under the board change in a wave.</div>
+    <div>A coin that lands is <b>multiplied by its column</b>.</div>
+    <div>The green <b>Collect symbol</b> adds up the whole board and stays as a coin.</div>
+  </div>
+  <div class="foot"><span>The Piggy Show</span><span>07</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Player choice</div>
+  <h2>Bonus Bet, Bonus Buy and big wins</h2>
+  <div class="pair">
+    <img class="shot" src="img/win.jpg" alt="">
+    <img class="shot" src="img/total.jpg" alt="">
+  </div>
+  <div class="under" style="--c: #ffd45a;">
+    <div><b>Bonus Bet</b>, 2x the bet: richer reels and about <b>2.2 times</b> the chance of a bonus.</div>
+    <div><b>Bonus Buy</b>, 50x the bet: the player picks the bonus they want and it starts at once.</div>
+    <div>Wins are celebrated in tiers, <b>Big, Mega and Epic</b>, and every bonus ends on a Total Win banner.</div>
+  </div>
+  <div class="foot"><span>The Piggy Show</span><span>08</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Everywhere</div>
+  <h2>Built for mobile and desktop</h2>
+  <div class="row" style="align-items: flex-start; margin-top: 20px;">
+    <div class="phones">
+      <img class="shot" src="img/p-intro.jpg" alt="">
+      <img class="shot" src="img/p-main.jpg" alt="">
+      <img class="shot" src="img/p-multy-board.jpg" alt="">
+    </div>
+    <div class="col">
+      <table>
+        <tr><td>Game type</td><td>Video slot, 5x4, 40 fixed lines</td></tr>
+        <tr><td>Features</td><td>Coin collect, 3 hold &amp; spin bonuses, 4 jackpot coins</td></tr>
+        <tr><td>Modes</td><td>Bonus Bet (2x), Bonus Buy (50x)</td></tr>
+        <tr><td>RTP</td><td>96.5% (88.5% variant)</td></tr>
+        <tr><td>Max win</td><td>5,000x the bet</td></tr>
+        <tr><td>Play</td><td>Autoplay, turbo, quick stop, game history with replay</td></tr>
+        <tr><td>Layout</td><td>Landscape and portrait, one build</td></tr>
+        <tr><td>Technology</td><td>HTML5 (WebGL), server-side outcomes</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>The Piggy Show</span><span>09</span></div>
+</section>
+
+</body>
+</html>

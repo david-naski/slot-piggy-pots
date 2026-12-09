@@ -5,26 +5,27 @@
  * anything: the states sequence these hooks.
  *
  * Coordinates: the view's origin is the CENTRE of the reel window, in
- * panel-art pixels (one cell = 118x110). `reelLayer` and `topLayer` share a
+ * panel-art pixels (one cell = SYMBOL_W x SYMBOL_H). `reelLayer` and `topLayer` share a
  * space whose origin is the top centre of the window; `topLayer` sits above
  * the dim layer, so a symbol lifted into it reads as highlighted.
  */
 import * as PIXI from "pixi.js";
 import gsap from "gsap";
-import { FONTS, tex, texture } from "../assets/assets";
-import { audio, type SoundHandle } from "../audio/AudioManager";
-import { SFX } from "../audio/sounds";
+import { FONTS } from "../resources/assets";
+import { STAGE } from "../resources/stageArt";
+import { audio, type SoundHandle } from "../resources/AudioManager";
+import { LAND_SFX, SFX, playSingle } from "../resources/sounds";
 import { ALL_SYMBOLS, REELS, ROWS, randomFillerType } from "../features/game";
 import type { Coordinate, Win } from "../server/types";
 import type { Pool } from "../util/Pool";
 import { SYMBOL_H, SYMBOL_W, SymbolPool, type SymbolView } from "./SymbolView";
 import { ReelView } from "./ReelView";
+import TrayTips from "./TrayTips";
 import { createPaylinePool, type PaylineView } from "./PaylineView";
+import { pulse, stageGroup, stageWindowBg } from "../views/stageSprite";
 
 export const PANEL_W = SYMBOL_W * REELS;
 export const PANEL_H = SYMBOL_H * ROWS;
-/** Where the reel-window centre sits inside the `panelFront` frame (art pixels from its centre). */
-const FRONT_OFFSET = { x: 0, y: 48 };
 const SPIN_STAGGER_S = 0.04;
 const STOP_INTERVAL_S = 0.28;
 const WIN_LOOP_GAP_S = 0.8;
@@ -48,26 +49,25 @@ export default class PanelView extends PIXI.Container {
   private activePaylines: PaylineView[] = [];
   /** "Line N pays X" under the reel window while the win loop shows that line. */
   private readonly lineAmount: PIXI.Text;
+  private readonly tips: TrayTips;
   private lifted: SymbolView[] = [];
 
   private quick = false;
   private quickWaiters: (() => void)[] = [];
-  private spinLoopSfx: SoundHandle | null = null;
+  private spinSfx: SoundHandle | null = null;
   private winLoop: { wins: Win[]; index: number; running: boolean; timer: gsap.core.Tween | null } | null = null;
 
-  constructor() {
+  constructor(renderer: PIXI.Renderer) {
     super();
+    this.tips = new TrayTips(PANEL_W - 60, renderer);
     this.pool.prewarm(4, ALL_SYMBOLS);
     this.paylinePool = createPaylinePool(8);
 
-    const back = new PIXI.Sprite(texture("panelBack"));
-    back.anchor.set(0.5);
-    back.width = PANEL_W + 30;
-    back.height = PANEL_H + 30;
-
-    const front = new PIXI.Sprite(tex("main", "panelFront"));
-    front.anchor.set(0.5);
-    front.position.set(FRONT_OFFSET.x, FRONT_OFFSET.y);
+    const back = stageGroup(STAGE.panel.back);
+    back.addChild(stageWindowBg());
+    const front = stageGroup(STAGE.panel.front);
+    const shine = front.getChildByLabel("shine");
+    if (shine) pulse(shine, { alpha: 0.45 }, 1.6);
 
     const windowRect = (): PIXI.Graphics => new PIXI.Graphics().rect(-PANEL_W / 2, 0, PANEL_W, PANEL_H).fill(0xffffff);
     const mask = windowRect();
@@ -91,11 +91,12 @@ export default class PanelView extends PIXI.Container {
       style: { fontFamily: FONTS.text, fontSize: 30, fill: 0xffe27a, stroke: { color: 0x2a1405, width: 6, join: "round" } },
     });
     this.lineAmount.anchor.set(0.5);
-    // On the stone step below the window: a caption, never on a symbol (it must not read as a coin value).
-    this.lineAmount.position.set(0, PANEL_H / 2 + 30);
+    // On the tray below the window: a caption, never on a symbol (it must not read as a coin value).
+    this.lineAmount.position.set(0, PANEL_H / 2 + 44);
     this.lineAmount.visible = false;
+    this.tips.position.copyFrom(this.lineAmount.position);
 
-    this.addChild(back, this.reelLayer, this.dimLayer, front, this.topLayer, this.paylineLayer, this.lineAmount);
+    this.addChild(back, this.reelLayer, this.dimLayer, front, this.topLayer, this.paylineLayer, this.tips, this.lineAmount);
   }
 
   // ── geometry ──────────────────────────────────────────────────────────────
@@ -163,8 +164,8 @@ export default class PanelView extends PIXI.Container {
     this.quick = false;
     this.stopWinLoop();
     this.reels.forEach((reel, i) => reel.spin(i * SPIN_STAGGER_S));
-    this.spinLoopSfx?.stop();
-    this.spinLoopSfx = audio.play(SFX.reelSpinLoop);
+    this.spinSfx?.stop();
+    this.spinSfx = audio.play(SFX.reelSpin);
   }
 
   /**
@@ -175,6 +176,7 @@ export default class PanelView extends PIXI.Container {
   async stopReels(panel: string[][], labels: CoinLabel[] = []): Promise<void> {
     const byReel = this.labelsByReel(labels);
     const landings: Promise<void>[] = [];
+    const sounded = new Set<number>();
     for (let i = 0; i < this.reels.length; i++) {
       if (this.quick) {
         for (let j = i; j < this.reels.length; j++) landings.push(this.reels[j].stop(panel[j] ?? [], true, byReel[j]));
@@ -182,15 +184,25 @@ export default class PanelView extends PIXI.Container {
       }
       landings.push(
         this.reels[i].stop(panel[i] ?? [], false, byReel[i]).then(() => {
-          if (!this.quick) audio.play(SFX.reelStop);
+          if (this.quick) return;
+          sounded.add(i);
+          this.playLanding([panel[i] ?? []]);
         }),
       );
       if (i < this.reels.length - 1) await this.waitQuick(STOP_INTERVAL_S);
     }
     await Promise.all(landings);
-    if (this.quick) audio.play(SFX.reelStop);
-    this.spinLoopSfx?.stop();
-    this.spinLoopSfx = null;
+    // A quick stop lands the rest together: one sound for all of them.
+    if (this.quick) this.playLanding(panel.filter((_, i) => !sounded.has(i)));
+    this.spinSfx?.fadeTo(0, 0.2);
+    this.spinSfx = null;
+  }
+
+  /** The reel stop, plus each special symbol's landing sound once per landing. */
+  private playLanding(reels: string[][]): void {
+    playSingle(SFX.reelStop);
+    const keys = new Set(reels.flat().map((id) => LAND_SFX[id]).filter((k): k is string => !!k));
+    for (const key of keys) playSingle(key);
   }
 
   // ── wins ──────────────────────────────────────────────────────────────────
@@ -236,6 +248,7 @@ export default class PanelView extends PIXI.Container {
     this.releasePaylines();
     this.dimLayer.visible = false;
     this.lineAmount.visible = false;
+    this.tips.hold(false);
   }
 
   /**
@@ -247,6 +260,7 @@ export default class PanelView extends PIXI.Container {
     if (caption) {
       this.lineAmount.text = caption;
       this.lineAmount.visible = true;
+      this.tips.hold(true);
     }
     if (win.payline !== undefined) {
       const line = this.paylinePool.acquire();
@@ -260,7 +274,7 @@ export default class PanelView extends PIXI.Container {
   /** All line wins at once over the dim layer, then back to normal. */
   async showWins(wins: Win[]): Promise<void> {
     if (!wins.length) return;
-    audio.play(SFX.paylineShow);
+    audio.play(SFX.winHighlight);
     await Promise.all(wins.map((w) => this.highlight(w, this.quick)));
     this.clearSpotlight();
   }

@@ -1,5 +1,5 @@
 /**
- * Wire types — mirror what the 3 Piggy Pots engine actually sends
+ * Wire types — mirror what the Piggy Show engine (`3-piggy-pots`) actually sends
  * (C:\Projects\engine\src\engines\3-piggy-pots\engine.ts). Keep in sync.
  *
  * Money (`win`, `roundWin`, `totalWin`, `balance`) is plain currency numbers.
@@ -106,6 +106,8 @@ export interface InitResponse {
   paytable: Paytable;
   rigData?: Record<string, RigEntry>;
   wildSymbol?: string;
+  /** Bonus Bet: its price (x bet) and how many times likelier a bonus is with it. */
+  bonusBet?: { cost: number; bonusChanceMultiplier: number };
 }
 
 export interface SpinResponse {

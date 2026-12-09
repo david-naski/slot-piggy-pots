@@ -16,9 +16,9 @@
 import * as PIXI from "pixi.js";
 import gsap from "gsap";
 import type { Spine } from "@esotericsoftware/spine-pixi-v8";
-import { createSpine, FONTS, type SpineKey } from "../assets/assets";
-import { audio, type SoundHandle } from "../audio/AudioManager";
-import { SFX } from "../audio/sounds";
+import { createSpine, FONTS, type SpineKey } from "../resources/assets";
+import { audio, type SoundHandle } from "../resources/AudioManager";
+import { SFX } from "../resources/sounds";
 import { fmtPlain } from "../util/format";
 import type { Layout } from "../util/Layout";
 import { wait } from "../util/timing";
@@ -27,10 +27,10 @@ import { wait } from "../util/timing";
 const HOLD_S = 1.4;
 const HOLD_SMALL_S = 0.7;
 const COUNT_S = { counter: 1.6, big: 5, mega: 8, epic: 12 };
-/** The banner rigs are ~900 rig units across. */
-const RIG_SCALE = 0.72;
+/** The banner rigs are ~3500 rig units across. */
+const RIG_SCALE = 0.2;
 /** Amount text size inside a rig, in rig units. */
-const RIG_AMOUNT_SCALE = 1.42;
+const RIG_AMOUNT_SCALE = 5;
 
 export type WinTier = "static" | "counter" | "big" | "mega" | "epic";
 
@@ -44,10 +44,12 @@ export function winTierFor(odd: number): WinTier {
 
 /** `amountY`: where the amount sits on the rig's plate, in rig units below its origin. */
 const RIGS: Record<"big" | "mega" | "epic", { rig: SpineKey; sfx: string; end: string; amountY: number }> = {
-  big: { rig: "bigWin", sfx: SFX.winBig, end: SFX.winBigEnd, amountY: 565 },
-  mega: { rig: "megaWin", sfx: SFX.winSuper, end: SFX.winSuperEnd, amountY: 565 },
-  epic: { rig: "epicWin", sfx: SFX.winMega, end: SFX.winMegaEnd, amountY: 540 },
+  big: { rig: "bigWin", sfx: SFX.winBig, end: SFX.winBigEnd, amountY: 960 },
+  mega: { rig: "megaWin", sfx: SFX.winMega, end: SFX.winMegaEnd, amountY: 1200 },
+  epic: { rig: "epicWin", sfx: SFX.winEpic, end: SFX.winEpicEnd, amountY: 1020 },
 };
+/** The count-up tier sounds tier 2 below this odd, tier 3 from it. */
+const WIN3_ODD = 5;
 
 export default class WinPresenter extends PIXI.Container {
   private readonly dark: PIXI.Graphics;
@@ -114,15 +116,20 @@ export default class WinPresenter extends PIXI.Container {
       this.active = this.plainAmount;
       this.plainAmount.visible = true;
       this.plainAmount.style.fontSize = tier === "static" ? 39 : 51;
+      const tier3 = odd >= WIN3_ODD;
       if (tier === "static") {
-        this.handles.push(audio.play(SFX.winSmall));
+        audio.play(SFX.win1);
         this.plainAmount.text = fmtPlain(prize);
       } else {
-        this.handles.push(audio.play(SFX.winNormal));
+        this.handles.push(audio.play(tier3 ? SFX.win3 : SFX.win2));
         await this.countUp(COUNT_S.counter);
       }
       await this.hold(HOLD_SMALL_S);
-      if (tier === "counter") audio.play(SFX.winNormalEnd);
+      if (tier === "counter") {
+        // The tier sound outlasts the presentation: it is cut with its end sting.
+        this.stopHandles();
+        audio.play(tier3 ? SFX.win3End : SFX.win2End);
+      }
       this.plainAmount.visible = false;
     } else {
       const { spine, amount } = this.rigFor(tier);
@@ -132,7 +139,7 @@ export default class WinPresenter extends PIXI.Container {
       amount.visible = true;
       spine.state.setAnimation(0, "in", false);
       spine.state.addAnimation(0, "loop", true, 0);
-      this.handles.push(audio.play(RIGS[tier].sfx), audio.play(SFX.coinLoop));
+      this.handles.push(audio.play(RIGS[tier].sfx));
       await this.countUp(COUNT_S[tier]);
       await this.hold(HOLD_S);
       this.stopHandles();
@@ -155,6 +162,8 @@ export default class WinPresenter extends PIXI.Container {
   }
 
   private countUp(seconds: number): Promise<void> {
+    const loop = audio.play(SFX.countUp);
+    this.handles.push(loop);
     return new Promise((resolve) => {
       const obj = { v: 0 };
       const label = this.active;
@@ -169,6 +178,8 @@ export default class WinPresenter extends PIXI.Container {
         onComplete: () => {
           this.countTween = null;
           label.text = fmtPlain(this.prize);
+          loop.stop();
+          audio.play(SFX.countUpEnd);
           resolve();
         },
       });
