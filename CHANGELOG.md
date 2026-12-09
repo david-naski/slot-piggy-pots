@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.2](https://github.com/david-naski/slot-piggy-pots/compare/v1.2.1...v1.2.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* depend on slot-kit ^0.5.0 (the themed UI it already uses) ([0853414](https://github.com/david-naski/slot-piggy-pots/commit/08534145f0f2ed1f72acfa005d8d721344604e63))
+* update Collect bonus ([7993382](https://github.com/david-naski/slot-piggy-pots/commit/79933823dd8b5781903b891268c503186313accc))
+
 ## [1.2.1](https://github.com/david-naski/slot-piggy-pots/compare/v1.2.0...v1.2.1) (2026-11-29)
 
 

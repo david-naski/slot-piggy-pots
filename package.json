@@ -1,7 +1,7 @@
 {
   "name": "slot-piggy-pots",
   "private": true,
-  "version": "1.2.1",
+  "version": "1.2.2",
   "type": "module",
   "description": "The Piggy Show — 5x4 / 40-line video slot client (Pixi v8 + gsap + Spine): coin collect, three hold & spin bonuses, bonus bet, bonus buy. Key-based FSM flow, server-authoritative against the naskistudios engine.",
   "scripts": {
