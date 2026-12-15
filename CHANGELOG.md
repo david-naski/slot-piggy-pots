@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.3](https://github.com/david-naski/slot-piggy-pots/compare/v1.2.2...v1.2.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* random guest player when the URL has no playerId ([5a06c77](https://github.com/david-naski/slot-piggy-pots/commit/5a06c77fc212643e8fc016da6a782a52423797a4))
+
 ## [1.2.2](https://github.com/david-naski/slot-piggy-pots/compare/v1.2.1...v1.2.2) (2026-12-09)
 
 
